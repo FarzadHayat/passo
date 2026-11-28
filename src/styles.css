@@ -716,8 +716,9 @@ button:active {
   gap: 0.4rem;
 }
 
+.bpm-step-btn,
 .bpm-util-btn {
-  padding: 0.45rem 0.85rem;
+  padding: 0.45rem 0.75rem;
   min-block-size: max(var(--target-size), 2.75rem);
   min-inline-size: max(var(--target-size), 2.75rem);
   font-size: 0.875rem;
@@ -728,6 +729,7 @@ button:active {
   border-radius: 999px;
 }
 
+.bpm-step-btn:hover,
 .bpm-util-btn:hover,
 .trigger-pad:hover {
   background: var(--seg-on);

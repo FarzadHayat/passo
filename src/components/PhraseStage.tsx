@@ -93,6 +93,7 @@ export function PhraseStage() {
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
+  const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
   const triggerManual = useTrainerStore((s) => s.triggerManual)
 
@@ -282,10 +283,28 @@ export function PhraseStage() {
           </button>
 
           <div className="bpm-cluster" role="group" aria-label="Tempo controls">
+            <button
+              type="button"
+              className="bpm-step-btn"
+              onClick={() => nudgeBpm(-1)}
+              aria-label="Decrease tempo by 1 BPM"
+            >
+              -1
+            </button>
+
             <div className="bpm-readout">
               <span className="bpm-readout__num">{bpm}</span>
               <span className="bpm-readout__unit">BPM</span>
             </div>
+
+            <button
+              type="button"
+              className="bpm-step-btn"
+              onClick={() => nudgeBpm(1)}
+              aria-label="Increase tempo by 1 BPM"
+            >
+              +1
+            </button>
 
             <HintButton
               className="bpm-util-btn"
