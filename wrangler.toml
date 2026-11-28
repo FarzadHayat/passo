@@ -1,7 +1,10 @@
-name = "compasso"
+name = "passo"
 compatibility_date = "2026-11-28"
 routes = [
-  { pattern = "compasso.farzadhayat.dev", custom_domain = true }
+  { pattern = "passo.farzadhayat.dev", custom_domain = true }
+  # Uncomment once passo.dance is added as an active zone in Cloudflare:
+  # , { pattern = "passo.dance", custom_domain = true }
+  # , { pattern = "www.passo.dance", custom_domain = true }
 ]
 
 [assets]

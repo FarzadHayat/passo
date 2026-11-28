@@ -1,5 +1,5 @@
 /**
- * Core domain types for Compasso.
+ * Core domain types for Passo.
  * Architected so any partner dance family (Zouk/Lambada now; Bachata, Salsa,
  * Kizomba, West Coast Swing later) plugs in declaratively with zero engine changes.
  */

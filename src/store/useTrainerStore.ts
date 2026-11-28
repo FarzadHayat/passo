@@ -14,7 +14,7 @@ import type {
   TrainerSettings,
 } from '../types/music'
 
-const STORAGE_KEY = 'compasso:v1'
+const STORAGE_KEY = 'passo:v1'
 const LAYER_IDS: readonly LayerId[] = ['boom', 'chick', 'bass', 'vibe', 'cue']
 const VALID_FREQUENCIES: readonly PhraseFrequency[] = ['off', '16', '32', 'surprise']
 const VALID_BREAK_STYLES: readonly BreakStyle[] = [

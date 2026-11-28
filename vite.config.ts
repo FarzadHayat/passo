@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'icon-192.svg', 'icon-512.svg'],
       manifest: {
-        name: 'Compasso: Dance Groove Trainer',
-        short_name: 'Compasso',
+        name: 'Passo: Dance Groove Trainer',
+        short_name: 'Passo',
         description: 'Brazilian Zouk and Lambada beat, phrasing, and musicality training console.',
         theme_color: '#121116',
         background_color: '#121116',

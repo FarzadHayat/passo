@@ -81,7 +81,7 @@ export default function App() {
             <circle cx="19.5" cy="10" r="3" fill="var(--chick)" />
             <circle cx="22" cy="18" r="2.5" fill="var(--chick)" opacity="0.72" />
           </svg>
-          <h1 className="brand__name">Compasso</h1>
+          <h1 className="brand__name">Passo</h1>
         </div>
 
         <div className="header-actions">
