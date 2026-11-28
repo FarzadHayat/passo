@@ -5,7 +5,7 @@ import {
 } from '../hooks/useStageTelemetry'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
-import type { PhraseFrequency } from '../types/music'
+import type { CueMode, PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
 import { StylePicker } from './StylePicker'
@@ -17,16 +17,28 @@ const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaL
   { value: 'surprise', label: 'Surprise', ariaLabel: 'Surprise phrase events' },
 ]
 
+const CUE_OPTIONS: readonly { value: CueMode; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'downbeat', label: 'Downbeat' },
+  { value: 'full', label: 'Full' },
+]
+
+const RAMP_STEPS: readonly number[] = [1, 2, 4]
+
 export function MobileSimpleDeck() {
   const styleId = useTrainerStore((s) => s.styleId)
   const bpm = useTrainerStore((s) => s.bpm)
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
+  const cueMode = useTrainerStore((s) => s.cueMode)
+  const tempoRamp = useTrainerStore((s) => s.tempoRamp)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
 
   const setBpm = useTrainerStore((s) => s.setBpm)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
+  const setCueMode = useTrainerStore((s) => s.setCueMode)
+  const setTempoRamp = useTrainerStore((s) => s.setTempoRamp)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
 
@@ -168,6 +180,60 @@ export function MobileSimpleDeck() {
           </button>
         </div>
 
+        <div className="mobile-ramp-row" role="group" aria-label="Tempo ramp">
+          <button
+            type="button"
+            className="pill-toggle"
+            aria-pressed={tempoRamp.enabled}
+            onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
+          >
+            <span className="pill-toggle__dot" aria-hidden="true" />
+            <span>Ramp</span>
+          </button>
+
+          {tempoRamp.enabled ? (
+            <div className="ramp-controls">
+              <div className="ramp-step-group" role="group" aria-label="BPM increase per phrase">
+                {RAMP_STEPS.map((stepVal) => (
+                  <button
+                    key={stepVal}
+                    type="button"
+                    className="mini-chip"
+                    aria-label={`+${stepVal} BPM per phrase`}
+                    aria-pressed={tempoRamp.stepBpm === stepVal}
+                    onClick={() => setTempoRamp({ stepBpm: stepVal })}
+                  >
+                    +{stepVal}
+                  </button>
+                ))}
+              </div>
+
+              <div className="ramp-max-stepper" role="group" aria-label="Ramp max BPM">
+                <span className="ramp-max-stepper__label">Max</span>
+                <button
+                  type="button"
+                  className="mini-chip"
+                  onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm - 2 })}
+                  aria-label="Decrease ramp max BPM"
+                >
+                  -
+                </button>
+                <span className="ramp-max-stepper__value">{tempoRamp.maxBpm}</span>
+                <button
+                  type="button"
+                  className="mini-chip"
+                  onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm + 2 })}
+                  aria-label="Increase ramp max BPM"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          ) : (
+            <span className="ramp-hint">Auto-speed per phrase</span>
+          )}
+        </div>
+
         <div className="mobile-events-row">
           <span className="mobile-events-row__label" id="mobile-phrase-freq-label">
             Phrasing
@@ -185,6 +251,29 @@ export function MobileSimpleDeck() {
                 aria-label={option.ariaLabel}
                 aria-pressed={phraseFrequency === option.value}
                 onClick={() => setPhraseFrequency(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mobile-events-row">
+          <span className="mobile-events-row__label" id="mobile-cue-mode-label">
+            Cue
+          </span>
+          <div
+            className="mobile-seg-bar mobile-seg-bar--3"
+            role="group"
+            aria-labelledby="mobile-cue-mode-label"
+          >
+            {CUE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="mobile-seg-btn"
+                aria-pressed={cueMode === option.value}
+                onClick={() => setCueMode(option.value)}
               >
                 {option.label}
               </button>

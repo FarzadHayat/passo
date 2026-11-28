@@ -33,7 +33,6 @@ export interface TrainerStore extends TrainerSettings {
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
   setPhraseFrequency: (f: PhraseFrequency) => void
-  setCountingMode: (id: string) => void
   setCueMode: (mode: CueMode) => void
   setTempoRamp: (patch: Partial<TempoRampConfig>) => void
   togglePlay: () => Promise<void>
@@ -134,12 +133,6 @@ function loadInitialState(): PersistedState {
         ? (rawSettings.phraseFrequency as PhraseFrequency)
         : defaults.phraseFrequency
 
-    const countingModeId =
-      typeof rawSettings.countingModeId === 'string' &&
-      style.countingModes.some((mode) => mode.id === rawSettings.countingModeId)
-        ? rawSettings.countingModeId
-        : defaults.countingModeId
-
     const cueMode =
       typeof rawSettings.cueMode === 'string' &&
       (VALID_CUE_MODES as readonly string[]).includes(rawSettings.cueMode)
@@ -170,7 +163,6 @@ function loadInitialState(): PersistedState {
         ...defaults,
         bpm,
         phraseFrequency,
-        countingModeId,
         cueMode,
         tempoRamp,
       },
@@ -326,16 +318,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       commitSettings(() => ({
         phraseFrequency: f,
         announcement: f === 'off' ? 'Phrase events off' : `Phrase events every ${f}`,
-      }))
-    },
-
-    setCountingMode: (id) => {
-      const style = getStyleById(get().styleId)
-      const mode = style.countingModes.find((item) => item.id === id)
-      if (!mode) return
-      commitSettings(() => ({
-        countingModeId: mode.id,
-        announcement: `Count display ${mode.label}`,
       }))
     },
 

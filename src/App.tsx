@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
-import { SettingsDialog } from './components/SettingsDialog'
 import { StylePicker } from './components/StylePicker'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useTrainerStore } from './store/useTrainerStore'
@@ -10,9 +9,7 @@ import { useTrainerStore } from './store/useTrainerStore'
 export default function App() {
   const theme = useTrainerStore((s) => s.theme)
   const announcement = useTrainerStore((s) => s.announcement)
-  const tempoRampEnabled = useTrainerStore((s) => s.tempoRamp.enabled)
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
 
   useEffect(() => {
@@ -78,31 +75,6 @@ export default function App() {
         <div className="header-actions">
           <button
             type="button"
-            className="header-btn header-btn--settings"
-            data-active={tempoRampEnabled ? 'true' : 'false'}
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Open settings"
-            aria-haspopup="dialog"
-            aria-expanded={settingsOpen}
-          >
-            <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M4 6h16M4 12h16M4 18h16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-              <circle cx="9" cy="6" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="15.5" cy="12" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="10.5" cy="18" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-            <span className="header-btn__label">Settings</span>
-            {tempoRampEnabled && <span className="header-btn__dot" aria-hidden="true" />}
-          </button>
-
-          <button
-            type="button"
             className="header-btn"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -148,8 +120,6 @@ export default function App() {
           </>
         )}
       </main>
-
-      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
