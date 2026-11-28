@@ -1,6 +1,6 @@
 # Passo
 
-Offline-ready Brazilian Zouk and Lambada beat, phrasing, and musicality trainer.
+Hands-free, offline-ready Brazilian Zouk and Lambada groovebox for beat, phrasing, and musicality training.
 
 Live app: **https://passo.farzadhayat.dev**
 
@@ -8,10 +8,11 @@ Live app: **https://passo.farzadhayat.dev**
 
 ## What it does
 
-- **6 Zouk and Lambada grooves**: Club Zouk Remix, Cabo-Lambada, Social Zouk, Lyrical Flow, Urban R&B Zouk, and Classic Lambada, synthesized live in the browser with Web Audio.
-- **Hands-free phrasing**: Automatic breaks and drops every 16 or 32 counts (or surprise timing), or steady looping with phrasing off.
-- **Zero-fiddle single-screen practice view**: Pick a groove, dial in tempo (-1 / fader / +1 / Tap), optionally toggle Tempo Ramp, pick Phrasing, hit Play, and dance.
-- **Installable offline PWA**: Works on phones and laptops with no audio files to download and screen wake-lock while playing.
+- **6 Zouk and Lambada grooves (slow to fast)**: Lyrical Flow (68), Club Zouk Remix (74), Social Zouk (82), Urban R&B Zouk (84), Cabo-Lambada (88), and Classic Lambada (94), synthesized live in the browser with Web Audio.
+- **Scrolling rhythm display**: Watch every Boom, Chick, and phrase event roll across the display alongside an 8-count step strip.
+- **Hands-free phrasing and tempo ramp**: Automatic breaks and drops every 16 or 32 counts (or surprise timing), plus optional Tempo Ramp that gradually speeds up each phrase.
+- **Single-screen groovebox**: Pick a groove, dial in tempo (-1 / fader / +1 / Tap), toggle Ramp, pick Phrasing, hit Play, and dance.
+- **Installable offline PWA**: Works on phones and laptops with dark and light themes, no audio files to download, and screen wake-lock while playing.
 - **Extensible dance registry**: Built around a declarative style registry (`src/styles/registry.ts`) so additional partner dances (Bachata, Salsa, Kizomba, West Coast Swing) plug in without rewriting the audio engine.
 
 ## Keyboard shortcuts

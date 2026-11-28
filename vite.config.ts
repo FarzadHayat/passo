@@ -11,9 +11,9 @@ export default defineConfig({
       manifest: {
         name: 'Passo: Dance Groove Trainer',
         short_name: 'Passo',
-        description: 'Brazilian Zouk and Lambada beat, phrasing, and musicality training console.',
-        theme_color: '#121116',
-        background_color: '#121116',
+        description: 'Hands-free Brazilian Zouk and Lambada groovebox for beat, phrasing, and musicality training.',
+        theme_color: '#1E2126',
+        background_color: '#1E2126',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',
