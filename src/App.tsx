@@ -76,10 +76,11 @@ export default function App() {
 
       <header className="studio-header">
         <div className="brand">
-          <svg className="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
-            <circle cx="9" cy="14" r="6" fill="var(--boom)" />
-            <circle cx="19.5" cy="10" r="3" fill="var(--chick)" />
-            <circle cx="22" cy="18" r="2.5" fill="var(--chick)" opacity="0.72" />
+          <svg className="brand__mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="6" y="10" width="9" height="44" rx="4.5" fill="var(--boom)" />
+            <rect x="20" y="26" width="8" height="12" rx="4" fill="var(--ink)" opacity="0.34" />
+            <rect x="33" y="18" width="8.5" height="28" rx="4.25" fill="var(--ink)" />
+            <rect x="47" y="22" width="8.5" height="20" rx="4.25" fill="var(--ink)" opacity="0.8" />
           </svg>
           <h1 className="brand__name">Passo</h1>
         </div>
