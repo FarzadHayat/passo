@@ -12,7 +12,7 @@ import { PhraseEngine } from './phraseEngine'
 import { SynthEngine } from './synthVoices'
 
 const LOOKAHEAD_MS = 25
-const SCHEDULE_AHEAD_SEC = 0.16
+const SCHEDULE_AHEAD_SEC = 0.25
 const TRESILLO_STEPS = new Set([3, 6, 11, 14])
 const GUIRA_LONG_STEPS = new Set([0, 4, 8, 12])
 

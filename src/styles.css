@@ -368,19 +368,27 @@ button:active {
   position: relative;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
-  background:
-    radial-gradient(
-      65% 75% at 50% 34%,
-      color-mix(in srgb, var(--boom) calc(var(--pulse-boom) * 20%), transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      55% 65% at 82% 45%,
-      color-mix(in srgb, var(--chick) calc(var(--pulse-chick) * 18%), transparent),
-      transparent 70%
-    ),
-    var(--surface);
+  background: var(--surface);
   overflow: hidden;
+}
+
+.stage-shell::before,
+.stage-shell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.stage-shell::before {
+  background: radial-gradient(65% 75% at 50% 34%, var(--boom), transparent 72%);
+  opacity: calc(var(--pulse-boom) * 0.2);
+}
+
+.stage-shell::after {
+  background: radial-gradient(55% 65% at 82% 45%, var(--chick), transparent 70%);
+  opacity: calc(var(--pulse-chick) * 0.18);
 }
 
 .stage-shell[data-phase='break'],
@@ -390,6 +398,8 @@ button:active {
 }
 
 .stage-inner {
+  position: relative;
+  z-index: 1;
   padding: 0.9rem;
   display: flex;
   flex-direction: column;

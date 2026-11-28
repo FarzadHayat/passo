@@ -40,11 +40,13 @@ const SUB_DRIVE_CURVE = createWarmSaturationCurve(1.25)
 interface ChokedVoice {
   gain: GainNode
   oscillators: OscillatorNode[]
+  endTime: number
 }
 
 export class SynthEngine {
   private readonly ctx: AudioContext
   private readonly mixBus: GainNode
+  private readonly highPercBus: BiquadFilterNode
   private readonly compressor: DynamicsCompressorNode
   private readonly limiter: DynamicsCompressorNode
   private readonly masterGain: GainNode
@@ -60,6 +62,16 @@ export class SynthEngine {
 
     this.mixBus = ctx.createGain()
     this.mixBus.gain.setValueAtTime(0.68, ctx.currentTime)
+
+    // Shared high-percussion band-shaping bus to avoid allocating 3 filters on every hat/shaker hit
+    this.highPercBus = ctx.createBiquadFilter()
+    this.highPercBus.type = 'highpass'
+    this.highPercBus.frequency.setValueAtTime(3600, ctx.currentTime)
+    const highPercRolloff = ctx.createBiquadFilter()
+    highPercRolloff.type = 'lowpass'
+    highPercRolloff.frequency.setValueAtTime(10200, ctx.currentTime)
+    this.highPercBus.connect(highPercRolloff)
+    highPercRolloff.connect(this.mixBus)
 
     this.compressor = ctx.createDynamicsCompressor()
     this.compressor.threshold.setValueAtTime(-12, ctx.currentTime)
@@ -146,6 +158,10 @@ export class SynthEngine {
     shaper.connect(gain)
     gain.connect(this.mixBus)
 
+    osc.onended = () => {
+      gain.disconnect()
+      shaper.disconnect()
+    }
     osc.start(time)
     osc.stop(time + totalDecay + 0.02)
 
@@ -162,6 +178,9 @@ export class SynthEngine {
 
     clickOsc.connect(clickGain)
     clickGain.connect(this.mixBus)
+    clickOsc.onended = () => {
+      clickGain.disconnect()
+    }
     clickOsc.start(time)
     clickOsc.stop(time + 0.018)
   }
@@ -203,10 +222,16 @@ export class SynthEngine {
     lp.connect(gain)
     gain.connect(this.mixBus)
 
+    const stopTime = time + tailSec + 0.02
+    osc.onended = () => {
+      gain.disconnect()
+      lp.disconnect()
+      shaper.disconnect()
+    }
     osc.start(time)
-    osc.stop(time + tailSec + 0.02)
+    osc.stop(stopTime)
 
-    this.activeSub = { gain, oscillators: [osc] }
+    this.activeSub = { gain, oscillators: [osc], endTime: stopTime }
   }
 
   triggerRim(
@@ -588,12 +613,20 @@ export class SynthEngine {
     filter.connect(gain)
     gain.connect(this.mixBus)
 
+    const stopTime = time + noteDur + 0.03
+    const lastOsc = oscillators[oscillators.length - 1]
+    if (lastOsc) {
+      lastOsc.onended = () => {
+        gain.disconnect()
+        filter.disconnect()
+      }
+    }
     for (const osc of oscillators) {
       osc.start(time)
-      osc.stop(time + noteDur + 0.03)
+      osc.stop(stopTime)
     }
 
-    this.activeBass = { gain, oscillators }
+    this.activeBass = { gain, oscillators, endTime: stopTime }
   }
 
   triggerChord(
@@ -689,15 +722,18 @@ export class SynthEngine {
       }
       filter.Q.setValueAtTime(0.8, time)
 
+      const detunes = kit.vibeCharacter === 'airy-keys' ? [-3, 3] : [-5, 5]
+      const wave: OscillatorType = kit.vibeCharacter === 'airy-keys' ? 'sine' : 'sawtooth'
+      const waveScale = wave === 'sawtooth' ? 0.34 : 0.55
+      const scaledPerNote = perNoteGain * waveScale
+
       env.gain.setValueAtTime(0.0001, time)
-      env.gain.linearRampToValueAtTime(perNoteGain * 0.92, time + 0.065)
-      env.gain.linearRampToValueAtTime(perNoteGain * 0.82, time + Math.max(0.08, padDur * 0.72))
+      env.gain.linearRampToValueAtTime(scaledPerNote * 0.92, time + 0.065)
+      env.gain.linearRampToValueAtTime(scaledPerNote * 0.82, time + Math.max(0.08, padDur * 0.72))
       env.gain.exponentialRampToValueAtTime(0.0001, time + padDur)
       env.gain.linearRampToValueAtTime(0, time + padDur + 0.015)
 
-      const detunes = kit.vibeCharacter === 'airy-keys' ? [-3, 3] : [-5, 5]
-      const wave: OscillatorType = kit.vibeCharacter === 'airy-keys' ? 'sine' : 'sawtooth'
-
+      let lastOsc: OscillatorNode | null = null
       for (const midi of midiNotes) {
         const freq = midiToHz(midi)
         for (const cents of detunes) {
@@ -705,14 +741,16 @@ export class SynthEngine {
           osc.type = wave
           osc.frequency.setValueAtTime(freq, time)
           osc.detune.setValueAtTime(cents, time)
-
-          const voiceScale = this.ctx.createGain()
-          voiceScale.gain.setValueAtTime(wave === 'sawtooth' ? 0.34 : 0.55, time)
-
-          osc.connect(voiceScale)
-          voiceScale.connect(filter)
+          osc.connect(filter)
           osc.start(time)
           osc.stop(time + padDur + 0.04)
+          lastOsc = osc
+        }
+      }
+      if (lastOsc) {
+        lastOsc.onended = () => {
+          env.disconnect()
+          filter.disconnect()
         }
       }
     }
@@ -854,36 +892,30 @@ export class SynthEngine {
     time: number,
     amp: number,
     centerHz: number,
-    rolloffHz: number,
+    _rolloffHz: number,
     attackSec: number,
     decaySec: number,
     q: number,
   ): void {
     const src = this.createNoiseSource()
 
-    const hp = this.ctx.createBiquadFilter()
-    hp.type = 'highpass'
-    hp.frequency.setValueAtTime(3600, time)
-
     const bp = this.ctx.createBiquadFilter()
     bp.type = 'bandpass'
     bp.frequency.setValueAtTime(centerHz, time)
     bp.Q.setValueAtTime(q, time)
-
-    const lp = this.ctx.createBiquadFilter()
-    lp.type = 'lowpass'
-    lp.frequency.setValueAtTime(rolloffHz, time)
 
     const env = this.ctx.createGain()
     env.gain.setValueAtTime(0.0001, time)
     env.gain.linearRampToValueAtTime(amp, time + attackSec)
     env.gain.exponentialRampToValueAtTime(0.0001, time + attackSec + decaySec)
 
-    src.connect(hp)
-    hp.connect(bp)
-    bp.connect(lp)
-    lp.connect(env)
-    env.connect(this.mixBus)
+    src.connect(bp)
+    bp.connect(env)
+    env.connect(this.highPercBus)
+    src.onended = () => {
+      env.disconnect()
+      bp.disconnect()
+    }
 
     src.start(time, this.nextNoiseOffset(), attackSec + decaySec + 0.02)
   }
@@ -904,13 +936,13 @@ export class SynthEngine {
       param.cancelAndHoldAtTime(time)
     } else {
       param.cancelScheduledValues(time)
-      param.setValueAtTime(param.value, time)
     }
   }
 
   private chokeVoice(voice: ChokedVoice | null, time: number): void {
     if (!voice) return
     const fadeStart = Math.max(this.ctx.currentTime, time - 0.016)
+    if (fadeStart >= voice.endTime) return
     const fadeEnd = fadeStart + 0.016
     try {
       this.holdParamAt(voice.gain.gain, fadeStart)
