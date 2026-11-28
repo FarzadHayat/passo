@@ -1530,7 +1530,6 @@ button:active {
   inset: 0;
   min-block-size: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding-block-start: max(0.625rem, env(safe-area-inset-top, 0px));
   padding-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
   padding-inline-start: max(0.75rem, env(safe-area-inset-left, 0px));
@@ -1540,7 +1539,6 @@ button:active {
 
 body:has(.app-shell[data-mobile-deck='true']) {
   min-block-size: 0;
-  overflow: hidden;
 }
 
 .app-shell[data-mobile-deck='true'] .studio-header {
