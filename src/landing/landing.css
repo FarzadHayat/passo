@@ -1,0 +1,259 @@
+:root {
+  color-scheme: dark;
+  --bg: #17191d;
+  --surface: #23262c;
+  --border: rgba(255, 255, 255, 0.08);
+  --ink: #e8ecf2;
+  --ink-muted: #98a0ac;
+  --boom: #ff9e2c;
+  --boom-deep: #e8611a;
+  --boom-ink: #1a0e04;
+  --chick: #3be8c2;
+  --font-display: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse 90% 60% at 50% 0%, #262a32 0%, var(--bg) 70%) var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--chick);
+  outline-offset: 3px;
+}
+
+.top,
+main,
+.foot {
+  position: relative;
+  z-index: 1;
+  width: min(1120px, 100% - 32px);
+  margin-inline: auto;
+}
+
+/* The laser that charges up and blasts down onto the groovebox. Drawn in main.ts. */
+.laser {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.top {
+  padding-block: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.14em;
+}
+
+.hero {
+  max-width: 860px;
+  margin: clamp(32px, 8vw, 88px) auto 0;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.1rem, 6.5vw, 3.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.lede {
+  margin: 20px auto 0;
+  max-width: 56ch;
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+  color: var(--ink-muted);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+/* On wide screens the text sits on the left, lined up with the console, and the laser
+   gets the open space on the right. */
+@media (min-width: 900px) {
+  .hero {
+    max-width: 600px;
+    margin-left: max(0px, calc((100% - 980px) / 2));
+    text-align: left;
+  }
+
+  .lede {
+    margin-left: 0;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}
+
+/* On narrower screens the laser runs down the right edge, so the hero text keeps clear of it. */
+@media (max-width: 899px) {
+  .hero {
+    padding-inline: 48px;
+  }
+}
+
+@media (max-width: 599px) {
+  .actions {
+    flex-direction: column;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font: 600 1rem/1 var(--font-body);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn[hidden] {
+  display: none;
+}
+
+.btn-primary {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, var(--boom) 0%, var(--boom-deep) 100%);
+  color: var(--boom-ink);
+  box-shadow: 0 8px 24px rgba(232, 97, 26, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.btn-secondary {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, #3a3f47 0%, #2b2f36 100%);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.btn-secondary:hover {
+  filter: brightness(1.12);
+}
+
+.install-note {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+.device {
+  margin: clamp(32px, 6vw, 64px) auto 0;
+  max-width: 980px;
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 600ms ease-out;
+}
+
+/* Once the laser lands, the console's top edge catches the light. */
+.device.is-lit img {
+  box-shadow:
+    0 40px 80px -24px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 210, 150, 0.85),
+    inset 0 18px 40px -24px rgba(255, 158, 44, 0.45),
+    0 -10px 70px -14px rgba(255, 140, 40, 0.75);
+}
+
+.foot {
+  padding-block: 48px 32px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+}
+
+dialog {
+  width: min(420px, 100% - 32px);
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+dialog h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+dialog ol {
+  margin: 16px 0 20px;
+  padding-left: 1.3em;
+  color: var(--ink-muted);
+}
+
+dialog li + li {
+  margin-top: 6px;
+}
+
+dialog .btn {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

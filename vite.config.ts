@@ -16,7 +16,10 @@ export default defineConfig({
         background_color: '#1E2126',
         display: 'standalone',
         orientation: 'portrait-primary',
-        start_url: '/',
+        // id stays '/' so installs made before the landing page keep the same app identity.
+        id: '/',
+        start_url: '/app/',
+        scope: '/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -29,6 +32,14 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      input: {
+        landing: 'index.html',
+        app: 'app/index.html',
+      },
+    },
+  },
   server: {
     allowedHosts: ['.ts.net'],
   },

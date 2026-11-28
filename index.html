@@ -3,13 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      // Installed Passo opens straight into the groovebox, never the landing page.
+      if (
+        matchMedia('(display-mode: standalone)').matches ||
+        matchMedia('(display-mode: fullscreen)').matches ||
+        navigator.standalone === true
+      ) {
+        location.replace('/app/')
+      }
+    </script>
     <meta
       name="description"
       content="Hands-free, offline-ready Brazilian Zouk and Lambada groovebox for beat, phrasing, tempo ramp, and musicality training."
     />
-    <meta name="theme-color" content="#1E2126" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#17191D" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Passo" />
     <meta property="og:title" content="Passo | Zouk &amp; Lambada Groove Trainer" />
@@ -35,12 +43,53 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;600&display=swap"
       rel="stylesheet"
     />
+    <link rel="preload" as="image" href="/groovebox.webp" fetchpriority="high" />
+    <script type="module" src="/src/landing/main.ts"></script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <canvas class="laser" id="laser" aria-hidden="true"></canvas>
+    <header class="top">
+      <span class="brand">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <span class="wordmark">PASSO</span>
+      </span>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">Your practice partner that never misses a&nbsp;beat.</h1>
+        <p class="lede">A hands-free groovebox for Brazilian Zouk and Lambada practice. Works offline.</p>
+
+        <div class="actions" id="actions">
+          <a class="btn btn-primary" id="open-app" href="/app/">Open Passo</a>
+          <button class="btn btn-secondary" id="install" type="button" hidden>Install app</button>
+        </div>
+        <p class="install-note" id="install-note" aria-live="polite"></p>
+      </section>
+
+      <figure class="device" id="device">
+        <img
+          src="/groovebox.webp"
+          width="1400"
+          height="1063"
+          alt="The Passo groovebox: six groove buttons, a scrolling beat display, an 8-count step strip, a play button and tempo controls."
+        />
+      </figure>
+    </main>
+
+    <footer class="foot">
+      <a href="https://github.com/FarzadHayat/passo">Source on GitHub</a>
+    </footer>
+
+    <dialog id="install-help" aria-labelledby="install-help-title">
+      <h2 id="install-help-title">Add Passo to your home screen</h2>
+      <ol id="install-steps"></ol>
+      <form method="dialog">
+        <button class="btn btn-secondary" type="submit" autofocus>Got it</button>
+      </form>
+    </dialog>
   </body>
 </html>
