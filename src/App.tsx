@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
 import { HintButton } from './components/HintButton'
 import { MixerAndCounts } from './components/MixerAndCounts'
+import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
 import { QuickGuideDialog } from './components/QuickGuideDialog'
 import { StylePicker } from './components/StylePicker'
 import { STAGE_HINTS } from './data/controlHints'
+import { useMediaQuery } from './hooks/useMediaQuery'
 import { useTrainerStore } from './store/useTrainerStore'
 
 export default function App() {
@@ -17,6 +19,8 @@ export default function App() {
   const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
   const [guideOpen, setGuideOpen] = useState(false)
   const isStudio = viewMode === 'studio'
+  const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
+  const isMobileSimple = !isStudio && isMobileViewport
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -72,7 +76,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-mobile-deck={isMobileSimple ? 'true' : 'false'}>
       <a className="skip-link" href="#controls">
         Skip to controls
       </a>
@@ -157,31 +161,56 @@ export default function App() {
           </button>
 
           <HintButton
-            className="header-btn"
+            className="header-btn header-btn--reset"
             onClick={resetStyleDefaults}
+            aria-label="Reset style defaults"
             hintTitle={STAGE_HINTS.reset.title}
             hint={STAGE_HINTS.reset.body}
           >
-            Reset
+            <svg className="header-btn__icon header-btn__reset-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.85"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M3.5 3.5v4.7h4.7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.85"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="header-btn__reset-label">Reset</span>
           </HintButton>
         </div>
       </header>
 
       <main className="studio-main">
-        <PhraseStage />
+        {isMobileSimple ? (
+          <MobileSimpleDeck />
+        ) : (
+          <>
+            <PhraseStage />
 
-        <div id="controls" className="console-grid" data-view={viewMode}>
-          <div className="console-col console-col--primary">
-            <StylePicker />
-            <ControlsDeck />
-          </div>
+            <div id="controls" className="console-grid" data-view={viewMode}>
+              <div className="console-col console-col--primary">
+                <StylePicker />
+                <ControlsDeck />
+              </div>
 
-          {isStudio && (
-            <div className="console-col console-col--secondary">
-              <MixerAndCounts />
+              {isStudio && (
+                <div className="console-col console-col--secondary">
+                  <MixerAndCounts />
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </main>
 
       <QuickGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
