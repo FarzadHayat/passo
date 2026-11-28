@@ -80,16 +80,14 @@ export const ZOUK_LAMBADA_COUNTING_MODES: readonly CountingMode[] = [
     label: 'Lambada 1-2-3',
     stepLabels: {
       0: '1',
-      2: '2',
-      4: '3',
-      6: '4',
-      8: '5',
-      10: '6',
-      12: '7',
-      14: '8',
+      3: '2',
+      6: '3',
+      8: '1',
+      11: '2',
+      14: '3',
     },
-    accentSteps: [0, 4, 8, 12],
-    chickSteps: [2, 6, 10, 14],
+    accentSteps: [0, 8],
+    chickSteps: [3, 6, 11, 14],
   },
 ]
 

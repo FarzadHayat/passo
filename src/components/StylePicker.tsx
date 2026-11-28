@@ -5,7 +5,6 @@ import type { DanceFamilyId } from '../types/music'
 
 export function StylePicker() {
   const styleId = useTrainerStore((s) => s.styleId)
-  const showDoubleTime = useTrainerStore((s) => s.showDoubleTime)
   const selectStyle = useTrainerStore((s) => s.selectStyle)
 
   const availableFamilies = DANCE_FAMILIES.filter((family) => family.available)
@@ -22,30 +21,30 @@ export function StylePicker() {
           Groove Style
         </h2>
 
-        <div className="family-bar" role="group" aria-label="Dance family">
-          {availableFamilies.map((family) => {
-            const isSelected = family.id === activeFamily
-            return (
-              <button
-                key={family.id}
-                type="button"
-                className="family-chip"
-                aria-pressed={isSelected}
-                onClick={() => setActiveFamily(family.id)}
-              >
-                {family.name}
-              </button>
-            )
-          })}
-        </div>
+        {availableFamilies.length > 1 && (
+          <div className="family-bar" role="group" aria-label="Dance family">
+            {availableFamilies.map((family) => {
+              const isSelected = family.id === activeFamily
+              return (
+                <button
+                  key={family.id}
+                  type="button"
+                  className="family-chip"
+                  aria-pressed={isSelected}
+                  onClick={() => setActiveFamily(family.id)}
+                >
+                  {family.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       <div className="style-grid" role="group" aria-label="Dance styles">
         {styles.map((style) => {
           const isSelected = style.id === styleId
-          const mult = showDoubleTime ? style.tempo.doubleTimeMultiplier : 1
-          const minSweet = style.tempo.sweetSpot[0] * mult
-          const maxSweet = style.tempo.sweetSpot[1] * mult
+          const [minSweet, maxSweet] = style.tempo.sweetSpot
           return (
             <button
               key={style.id}

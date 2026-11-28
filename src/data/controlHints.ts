@@ -21,10 +21,6 @@ export const TRIGGER_HINTS: Record<ManualTriggerKind, HintEntry> = {
 }
 
 export const STAGE_HINTS = {
-  doubleTime: {
-    title: 'Double-time (x2)',
-    body: 'Switches the BPM readout between kick-pulse speed and DJ double-time without changing the beat.',
-  },
   tap: {
     title: 'Tap tempo',
     body: 'Tap in rhythm to match the speed of any song or your own dance count.',
@@ -44,10 +40,6 @@ export const STAGE_HINTS = {
   mute: {
     title: 'Mute (M)',
     body: 'Silences or restores this instrument layer.',
-  },
-  solo: {
-    title: 'Solo (S)',
-    body: 'Plays only this layer so you can drill timing with one sound at a time.',
   },
 } as const
 
@@ -119,7 +111,6 @@ export const GUIDE_SECTIONS: readonly { heading: string; items: readonly HintEnt
       TRIGGER_HINTS.break,
       TRIGGER_HINTS.drop,
       TRIGGER_HINTS['half-time'],
-      STAGE_HINTS.doubleTime,
       STAGE_HINTS.tap,
     ],
   },
@@ -148,7 +139,6 @@ export const GUIDE_SECTIONS: readonly { heading: string; items: readonly HintEnt
       STAGE_HINTS.tempoRamp,
       CUE_HINTS.downbeat,
       STAGE_HINTS.mute,
-      STAGE_HINTS.solo,
     ],
   },
 ]

@@ -92,7 +92,17 @@ export default function App() {
             onClick={() => setGuideOpen(true)}
             aria-label="Open controls guide"
           >
-            <span aria-hidden="true">?</span>
+            <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              <path
+                d="M9.6 9.4a2.5 2.5 0 0 1 4.86.83c0 1.67-2.46 2.1-2.46 3.6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <circle cx="12" cy="17" r="1.1" fill="currentColor" />
+            </svg>
           </button>
 
           <button
@@ -122,7 +132,6 @@ export default function App() {
                 />
               </svg>
             )}
-            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
 
           <HintButton

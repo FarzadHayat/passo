@@ -50,7 +50,6 @@ export function MixerAndCounts() {
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const cueMode = useTrainerStore((s) => s.cueMode)
   const mix = useTrainerStore((s) => s.mix)
-  const masterVolume = useTrainerStore((s) => s.masterVolume)
   const showStepGrid = useTrainerStore((s) => s.showStepGrid)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
 
@@ -58,8 +57,6 @@ export function MixerAndCounts() {
   const setCueMode = useTrainerStore((s) => s.setCueMode)
   const setLayerLevel = useTrainerStore((s) => s.setLayerLevel)
   const toggleLayerMute = useTrainerStore((s) => s.toggleLayerMute)
-  const soloLayer = useTrainerStore((s) => s.soloLayer)
-  const setMasterVolume = useTrainerStore((s) => s.setMasterVolume)
   const toggleStepGrid = useTrainerStore((s) => s.toggleStepGrid)
 
   const [gridTelemetry, setGridTelemetry] = useState<{ step: number; phase: SectionPhase }>({
@@ -95,7 +92,8 @@ export function MixerAndCounts() {
 
   const style = getStyleById(styleId)
   const pattern = activePatternForPhase(style.patterns, gridTelemetry.phase)
-  const masterPct = Math.round(masterVolume * 100)
+  const visibleLayers =
+    cueMode === 'off' ? LAYER_META.filter((item) => item.id !== 'cue') : LAYER_META
 
   const gridRows = [
     {
@@ -237,43 +235,17 @@ export function MixerAndCounts() {
         </div>
 
         <div className="mixer-layers" role="group" aria-label="Layer mix">
-          {LAYER_META.map(({ id, label, accent }) => {
+          {visibleLayers.map(({ id, label, accent }) => {
             const channel = mix[id]
             const pct = Math.round(channel.level * 100)
-            const isSolo =
-              !channel.muted &&
-              LAYER_META.every((item) => item.id === id || mix[item.id].muted)
+            const hasMute = id !== 'cue'
+            const isMuted = hasMute && channel.muted
             return (
               <div
                 key={id}
-                className="mixer-channel"
-                data-muted={channel.muted ? 'true' : 'false'}
+                className={hasMute ? 'mixer-channel' : 'mixer-channel mixer-channel--slider-only'}
+                data-muted={isMuted ? 'true' : 'false'}
               >
-                <div className="mixer-channel__actions">
-                  <HintButton
-                    className="channel-btn"
-                    aria-pressed={channel.muted}
-                    aria-label={channel.muted ? `Unmute ${label}` : `Mute ${label}`}
-                    data-kind="mute"
-                    onClick={() => toggleLayerMute(id)}
-                    hintTitle={STAGE_HINTS.mute.title}
-                    hint={STAGE_HINTS.mute.body}
-                  >
-                    M
-                  </HintButton>
-                  <HintButton
-                    className="channel-btn"
-                    aria-pressed={isSolo}
-                    aria-label={isSolo ? `Unsolo ${label}` : `Solo ${label}`}
-                    data-kind="solo"
-                    onClick={() => soloLayer(id)}
-                    hintTitle={STAGE_HINTS.solo.title}
-                    hint={STAGE_HINTS.solo.body}
-                  >
-                    S
-                  </HintButton>
-                </div>
-
                 <div className="mixer-channel__slider">
                   <RangeSlider
                     label={label}
@@ -281,29 +253,31 @@ export function MixerAndCounts() {
                     min={0}
                     max={100}
                     step={1}
-                    valueText={channel.muted ? 'Muted' : `${pct}%`}
+                    valueText={isMuted ? 'Muted' : `${pct}%`}
                     accent={accent}
                     compact
                     onChange={(val) => setLayerLevel(id, val / 100)}
                   />
                 </div>
+
+                {hasMute && (
+                  <div className="mixer-channel__actions">
+                    <HintButton
+                      className="channel-btn"
+                      aria-pressed={channel.muted}
+                      aria-label={channel.muted ? `Unmute ${label}` : `Mute ${label}`}
+                      data-kind="mute"
+                      onClick={() => toggleLayerMute(id)}
+                      hintTitle={STAGE_HINTS.mute.title}
+                      hint={STAGE_HINTS.mute.body}
+                    >
+                      M
+                    </HintButton>
+                  </div>
+                )}
               </div>
             )
           })}
-        </div>
-
-        <div className="master-volume">
-          <RangeSlider
-            label="Master"
-            value={masterPct}
-            min={0}
-            max={100}
-            step={1}
-            valueText={`${masterPct}%`}
-            accent="neutral"
-            compact
-            onChange={(val) => setMasterVolume(val / 100)}
-          />
         </div>
       </div>
     </section>

@@ -39,7 +39,6 @@ function getBounceLabel(percent: number): string {
 export function ControlsDeck() {
   const styleId = useTrainerStore((s) => s.styleId)
   const bpm = useTrainerStore((s) => s.bpm)
-  const showDoubleTime = useTrainerStore((s) => s.showDoubleTime)
   const energy = useTrainerStore((s) => s.energy)
   const bounce = useTrainerStore((s) => s.bounce)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
@@ -54,11 +53,8 @@ export function ControlsDeck() {
   const setTempoRamp = useTrainerStore((s) => s.setTempoRamp)
 
   const style = getStyleById(styleId)
-  const mult = showDoubleTime ? style.tempo.doubleTimeMultiplier : 1
-  const displayBpm = bpm * mult
   const energyPct = Math.round(energy * 100)
   const bouncePct = Math.round(bounce * 100)
-  const displayRampMax = tempoRamp.maxBpm * mult
 
   return (
     <section className="panel deck-panel" aria-labelledby="controls-heading">
@@ -77,7 +73,7 @@ export function ControlsDeck() {
             max={style.tempo.maxBpm}
             step={1}
             sweetSpot={style.tempo.sweetSpot}
-            valueText={`${displayBpm} BPM`}
+            valueText={`${bpm} BPM`}
             accent="boom"
             onChange={setBpm}
           />
@@ -105,7 +101,7 @@ export function ControlsDeck() {
                       aria-pressed={tempoRamp.stepBpm === stepVal}
                       onClick={() => setTempoRamp({ stepBpm: stepVal })}
                     >
-                      +{stepVal * mult}
+                      +{stepVal}
                     </button>
                   ))}
                 </div>
@@ -120,7 +116,7 @@ export function ControlsDeck() {
                   >
                     -
                   </button>
-                  <span className="ramp-max-stepper__value">{displayRampMax}</span>
+                  <span className="ramp-max-stepper__value">{tempoRamp.maxBpm}</span>
                   <button
                     type="button"
                     className="mini-chip"

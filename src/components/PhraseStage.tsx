@@ -89,13 +89,10 @@ function hasDiscreteChange(a: DiscreteStageState, b: PlaybackTelemetry): boolean
 export function PhraseStage() {
   const styleId = useTrainerStore((s) => s.styleId)
   const bpm = useTrainerStore((s) => s.bpm)
-  const showDoubleTime = useTrainerStore((s) => s.showDoubleTime)
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
-  const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
-  const setShowDoubleTime = useTrainerStore((s) => s.setShowDoubleTime)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
   const triggerManual = useTrainerStore((s) => s.triggerManual)
 
@@ -154,7 +151,6 @@ export function PhraseStage() {
     }
   }, [isPlaying, styleId, countingModeId, phraseFrequency])
 
-  const displayBpm = showDoubleTime ? bpm * style.tempo.doubleTimeMultiplier : bpm
   const telegraph = formatTelegraph(live, isPlaying)
   const isEventPhase =
     live.phase === 'build' ||
@@ -208,11 +204,6 @@ export function PhraseStage() {
         </div>
 
         <div className="stage-focal">
-          <div className="pocket-meter pocket-meter--boom" aria-hidden="true">
-            <span className="pocket-meter__fill" />
-            <span className="pocket-meter__tag">Boom</span>
-          </div>
-
           <div className="count-orb" aria-hidden="true">
             <span className="count-orb__ring count-orb__ring--boom" />
             <span className="count-orb__ring count-orb__ring--chick" />
@@ -220,11 +211,6 @@ export function PhraseStage() {
             <span className="count-orb__sub">
               {isPlaying ? `${live.danceCountInBar} / ${stepCount}` : activeMode.label}
             </span>
-          </div>
-
-          <div className="pocket-meter pocket-meter--chick" aria-hidden="true">
-            <span className="pocket-meter__fill" />
-            <span className="pocket-meter__tag">Chick</span>
           </div>
         </div>
 
@@ -296,39 +282,10 @@ export function PhraseStage() {
           </button>
 
           <div className="bpm-cluster" role="group" aria-label="Tempo controls">
-            <button
-              type="button"
-              className="bpm-step-btn"
-              onClick={() => nudgeBpm(-1)}
-              aria-label="Decrease tempo by 1 BPM"
-            >
-              -1
-            </button>
-
             <div className="bpm-readout">
-              <span className="bpm-readout__num">{displayBpm}</span>
+              <span className="bpm-readout__num">{bpm}</span>
               <span className="bpm-readout__unit">BPM</span>
             </div>
-
-            <button
-              type="button"
-              className="bpm-step-btn"
-              onClick={() => nudgeBpm(1)}
-              aria-label="Increase tempo by 1 BPM"
-            >
-              +1
-            </button>
-
-            <HintButton
-              className="bpm-util-btn"
-              onClick={() => setShowDoubleTime(!showDoubleTime)}
-              aria-pressed={showDoubleTime}
-              aria-label="Toggle double-time BPM display"
-              hintTitle={STAGE_HINTS.doubleTime.title}
-              hint={STAGE_HINTS.doubleTime.body}
-            >
-              x2
-            </HintButton>
 
             <HintButton
               className="bpm-util-btn"

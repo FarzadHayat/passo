@@ -44,7 +44,6 @@ export interface TrainerStore extends TrainerSettings {
   selectStyle: (styleId: string) => void
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
-  setShowDoubleTime: (show: boolean) => void
   setEnergy: (v: number) => void
   setBounce: (v: number) => void
   setPhraseFrequency: (f: PhraseFrequency) => void
@@ -53,9 +52,7 @@ export interface TrainerStore extends TrainerSettings {
   setCueMode: (mode: CueMode) => void
   setLayerLevel: (layer: LayerId, level: number) => void
   toggleLayerMute: (layer: LayerId) => void
-  soloLayer: (layer: LayerId) => void
   setTempoRamp: (patch: Partial<TempoRampConfig>) => void
-  setMasterVolume: (v: number) => void
   togglePlay: () => Promise<void>
   triggerManual: (kind: ManualTriggerKind) => void
   tapTempo: () => void
@@ -136,7 +133,12 @@ function sanitizeMix(raw: unknown): LayerMixState {
         typeof item.level === 'number' && Number.isFinite(item.level)
           ? clamp(item.level, 0, 1)
           : defaults[id].level
-      const muted = typeof item.muted === 'boolean' ? item.muted : defaults[id].muted
+      const muted =
+        id === 'cue'
+          ? false
+          : typeof item.muted === 'boolean'
+            ? item.muted
+            : defaults[id].muted
       next[id] = { level, muted }
     }
   }
@@ -221,11 +223,6 @@ function loadInitialState(): PersistedState {
           : defaults.tempoRamp.maxBpm,
     }
 
-    const masterVolume =
-      typeof rawSettings.masterVolume === 'number' && Number.isFinite(rawSettings.masterVolume)
-        ? clamp(rawSettings.masterVolume, 0, 1)
-        : defaults.masterVolume
-
     const theme: ThemeMode = parsed.theme === 'light' ? 'light' : 'dark'
     const showStepGrid = typeof parsed.showStepGrid === 'boolean' ? parsed.showStepGrid : false
 
@@ -233,8 +230,7 @@ function loadInitialState(): PersistedState {
       settings: {
         styleId: style.id,
         bpm,
-        showDoubleTime:
-          typeof rawSettings.showDoubleTime === 'boolean' ? rawSettings.showDoubleTime : false,
+        showDoubleTime: false,
         energy,
         bounce,
         phraseFrequency,
@@ -243,7 +239,7 @@ function loadInitialState(): PersistedState {
         cueMode,
         mix: sanitizeMix(rawSettings.mix),
         tempoRamp,
-        masterVolume,
+        masterVolume: defaults.masterVolume,
       },
       theme,
       showStepGrid,
@@ -378,16 +374,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       }))
     },
 
-    setShowDoubleTime: (show) => {
-      commitSettings(
-        () => ({
-          showDoubleTime: show,
-          announcement: show ? 'Double-time readout on' : 'Kick-pulse readout on',
-        }),
-        true,
-      )
-    },
-
     setEnergy: (v) => {
       const clamped = clamp(v, 0, 1)
       commitSettings(() => ({ energy: clamped }))
@@ -456,26 +442,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       }))
     },
 
-    soloLayer: (layer) => {
-      const currentMix = get().mix
-      const isAlreadySolo =
-        !currentMix[layer].muted &&
-        LAYER_IDS.every((id) => id === layer || currentMix[id].muted)
-
-      const nextMix: LayerMixState = { ...currentMix }
-      for (const id of LAYER_IDS) {
-        nextMix[id] = {
-          ...currentMix[id],
-          muted: isAlreadySolo ? false : id !== layer,
-        }
-      }
-
-      commitSettings(() => ({
-        mix: nextMix,
-        announcement: isAlreadySolo ? 'All layers active' : `Solo ${layer}`,
-      }))
-    },
-
     setTempoRamp: (patch) => {
       const state = get()
       const style = getStyleById(state.styleId)
@@ -494,11 +460,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
             ? `Tempo ramp ${merged.enabled ? 'on' : 'off'}`
             : state.announcement,
       }))
-    },
-
-    setMasterVolume: (v) => {
-      const clamped = clamp(v, 0, 1)
-      commitSettings(() => ({ masterVolume: clamped }))
     },
 
     togglePlay: async () => {
