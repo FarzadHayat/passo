@@ -44,6 +44,8 @@ export function ControlsDeck() {
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const breakStyle = useTrainerStore((s) => s.breakStyle)
   const tempoRamp = useTrainerStore((s) => s.tempoRamp)
+  const viewMode = useTrainerStore((s) => s.viewMode)
+  const isStudio = viewMode === 'studio'
 
   const setBpm = useTrainerStore((s) => s.setBpm)
   const setEnergy = useTrainerStore((s) => s.setEnergy)
@@ -78,60 +80,62 @@ export function ControlsDeck() {
             onChange={setBpm}
           />
 
-          <div className="ramp-bar">
-            <HintButton
-              className="pill-toggle"
-              aria-pressed={tempoRamp.enabled}
-              onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
-              hintTitle={STAGE_HINTS.tempoRamp.title}
-              hint={STAGE_HINTS.tempoRamp.body}
-            >
-              <span className="pill-toggle__dot" aria-hidden="true" />
-              <span>Tempo ramp</span>
-            </HintButton>
+          {isStudio && (
+            <div className="ramp-bar">
+              <HintButton
+                className="pill-toggle"
+                aria-pressed={tempoRamp.enabled}
+                onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
+                hintTitle={STAGE_HINTS.tempoRamp.title}
+                hint={STAGE_HINTS.tempoRamp.body}
+              >
+                <span className="pill-toggle__dot" aria-hidden="true" />
+                <span>Tempo ramp</span>
+              </HintButton>
 
-            {tempoRamp.enabled && (
-              <div className="ramp-controls">
-                <div className="ramp-step-group" role="group" aria-label="BPM increase per phrase">
-                  {RAMP_STEPS.map((stepVal) => (
+              {tempoRamp.enabled && (
+                <div className="ramp-controls">
+                  <div className="ramp-step-group" role="group" aria-label="BPM increase per phrase">
+                    {RAMP_STEPS.map((stepVal) => (
+                      <button
+                        key={stepVal}
+                        type="button"
+                        className="mini-chip"
+                        aria-pressed={tempoRamp.stepBpm === stepVal}
+                        onClick={() => setTempoRamp({ stepBpm: stepVal })}
+                      >
+                        +{stepVal}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="ramp-max-stepper" role="group" aria-label="Ramp target BPM">
+                    <span className="ramp-max-stepper__label">Max</span>
                     <button
-                      key={stepVal}
                       type="button"
                       className="mini-chip"
-                      aria-pressed={tempoRamp.stepBpm === stepVal}
-                      onClick={() => setTempoRamp({ stepBpm: stepVal })}
+                      onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm - 2 })}
+                      aria-label="Decrease target BPM"
                     >
-                      +{stepVal}
+                      -
                     </button>
-                  ))}
+                    <span className="ramp-max-stepper__value">{tempoRamp.maxBpm}</span>
+                    <button
+                      type="button"
+                      className="mini-chip"
+                      onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm + 2 })}
+                      aria-label="Increase target BPM"
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
-
-                <div className="ramp-max-stepper" role="group" aria-label="Ramp target BPM">
-                  <span className="ramp-max-stepper__label">Max</span>
-                  <button
-                    type="button"
-                    className="mini-chip"
-                    onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm - 2 })}
-                    aria-label="Decrease target BPM"
-                  >
-                    -
-                  </button>
-                  <span className="ramp-max-stepper__value">{tempoRamp.maxBpm}</span>
-                  <button
-                    type="button"
-                    className="mini-chip"
-                    onClick={() => setTempoRamp({ maxBpm: tempoRamp.maxBpm + 2 })}
-                    aria-label="Increase target BPM"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
 
-        <div className="feel-sliders">
+        <div className={isStudio ? 'feel-sliders' : 'feel-sliders feel-sliders--single'}>
           <RangeSlider
             label="Energy"
             value={energyPct}
@@ -143,16 +147,18 @@ export function ControlsDeck() {
             onChange={(val) => setEnergy(val / 100)}
           />
 
-          <RangeSlider
-            label="Bounce"
-            value={bouncePct}
-            min={0}
-            max={100}
-            step={1}
-            valueText={`${bouncePct}% ${getBounceLabel(bouncePct)}`}
-            accent="chick"
-            onChange={(val) => setBounce(val / 100)}
-          />
+          {isStudio && (
+            <RangeSlider
+              label="Bounce"
+              value={bouncePct}
+              min={0}
+              max={100}
+              step={1}
+              valueText={`${bouncePct}% ${getBounceLabel(bouncePct)}`}
+              accent="chick"
+              onChange={(val) => setBounce(val / 100)}
+            />
+          )}
         </div>
 
         <div className="control-group">
@@ -179,28 +185,30 @@ export function ControlsDeck() {
           </div>
         </div>
 
-        <div className="control-group">
-          <span className="control-group__label" id="break-style-label">
-            Break style
-          </span>
-          <div className="pill-grid" role="group" aria-labelledby="break-style-label">
-            {BREAK_OPTIONS.map((option) => {
-              const hint = BREAK_STYLE_HINTS[option.value]
-              return (
-                <HintButton
-                  key={option.value}
-                  className="pill-btn"
-                  aria-pressed={breakStyle === option.value}
-                  onClick={() => setBreakStyle(option.value)}
-                  hintTitle={hint.title}
-                  hint={hint.body}
-                >
-                  {option.label}
-                </HintButton>
-              )
-            })}
+        {isStudio && (
+          <div className="control-group">
+            <span className="control-group__label" id="break-style-label">
+              Break style
+            </span>
+            <div className="pill-grid" role="group" aria-labelledby="break-style-label">
+              {BREAK_OPTIONS.map((option) => {
+                const hint = BREAK_STYLE_HINTS[option.value]
+                return (
+                  <HintButton
+                    key={option.value}
+                    className="pill-btn"
+                    aria-pressed={breakStyle === option.value}
+                    onClick={() => setBreakStyle(option.value)}
+                    hintTitle={hint.title}
+                    hint={hint.body}
+                  >
+                    {option.label}
+                  </HintButton>
+                )
+              })}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   )

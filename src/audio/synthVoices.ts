@@ -34,8 +34,8 @@ function createWarmSaturationCurve(drive: number): Float32Array<ArrayBuffer> {
   return curve
 }
 
-const SOFT_DRIVE_CURVE = createWarmSaturationCurve(1.85)
-const SUB_DRIVE_CURVE = createWarmSaturationCurve(1.35)
+const SOFT_DRIVE_CURVE = createWarmSaturationCurve(1.55)
+const SUB_DRIVE_CURVE = createWarmSaturationCurve(1.25)
 
 interface ChokedVoice {
   gain: GainNode
@@ -44,7 +44,9 @@ interface ChokedVoice {
 
 export class SynthEngine {
   private readonly ctx: AudioContext
+  private readonly mixBus: GainNode
   private readonly compressor: DynamicsCompressorNode
+  private readonly limiter: DynamicsCompressorNode
   private readonly masterGain: GainNode
   private readonly padDuckGain: GainNode
   private readonly noiseBuffer: AudioBuffer
@@ -56,12 +58,22 @@ export class SynthEngine {
     this.ctx = ctx
     this.noiseBuffer = getNoiseBuffer(ctx)
 
+    this.mixBus = ctx.createGain()
+    this.mixBus.gain.setValueAtTime(0.68, ctx.currentTime)
+
     this.compressor = ctx.createDynamicsCompressor()
-    this.compressor.threshold.setValueAtTime(-10, ctx.currentTime)
-    this.compressor.knee.setValueAtTime(12, ctx.currentTime)
-    this.compressor.ratio.setValueAtTime(4, ctx.currentTime)
-    this.compressor.attack.setValueAtTime(0.004, ctx.currentTime)
+    this.compressor.threshold.setValueAtTime(-12, ctx.currentTime)
+    this.compressor.knee.setValueAtTime(14, ctx.currentTime)
+    this.compressor.ratio.setValueAtTime(3.5, ctx.currentTime)
+    this.compressor.attack.setValueAtTime(0.003, ctx.currentTime)
     this.compressor.release.setValueAtTime(0.14, ctx.currentTime)
+
+    this.limiter = ctx.createDynamicsCompressor()
+    this.limiter.threshold.setValueAtTime(-1.5, ctx.currentTime)
+    this.limiter.knee.setValueAtTime(2, ctx.currentTime)
+    this.limiter.ratio.setValueAtTime(20, ctx.currentTime)
+    this.limiter.attack.setValueAtTime(0.001, ctx.currentTime)
+    this.limiter.release.setValueAtTime(0.06, ctx.currentTime)
 
     this.masterGain = ctx.createGain()
     this.masterGain.gain.setValueAtTime(0.85, ctx.currentTime)
@@ -69,8 +81,10 @@ export class SynthEngine {
     this.padDuckGain = ctx.createGain()
     this.padDuckGain.gain.setValueAtTime(1, ctx.currentTime)
 
-    this.padDuckGain.connect(this.compressor)
-    this.compressor.connect(this.masterGain)
+    this.padDuckGain.connect(this.mixBus)
+    this.mixBus.connect(this.compressor)
+    this.compressor.connect(this.limiter)
+    this.limiter.connect(this.masterGain)
     this.masterGain.connect(ctx.destination)
   }
 
@@ -94,10 +108,10 @@ export class SynthEngine {
     const clamped = Math.max(0, Math.min(0.85, depth))
     const minGain = Math.max(0.14, 1 - clamped)
     const param = this.padDuckGain.gain
-    param.cancelScheduledValues(time)
-    param.setValueAtTime(1, Math.max(0, time - 0.003))
-    param.linearRampToValueAtTime(minGain, time + 0.008)
-    param.exponentialRampToValueAtTime(1, time + releaseSec)
+    const start = Math.max(this.ctx.currentTime, time - 0.003)
+    this.holdParamAt(param, start)
+    param.linearRampToValueAtTime(minGain, start + 0.01)
+    param.exponentialRampToValueAtTime(1, start + Math.max(0.05, releaseSec))
   }
 
   triggerKick(
@@ -130,7 +144,7 @@ export class SynthEngine {
 
     osc.connect(shaper)
     shaper.connect(gain)
-    gain.connect(this.compressor)
+    gain.connect(this.mixBus)
 
     osc.start(time)
     osc.stop(time + totalDecay + 0.02)
@@ -142,11 +156,12 @@ export class SynthEngine {
     clickOsc.frequency.exponentialRampToValueAtTime(240, time + 0.012)
 
     const clickGain = this.ctx.createGain()
-    clickGain.gain.setValueAtTime(amp * 0.16, time)
+    clickGain.gain.setValueAtTime(0.0001, time)
+    clickGain.gain.linearRampToValueAtTime(amp * 0.16, time + 0.0012)
     clickGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.014)
 
     clickOsc.connect(clickGain)
-    clickGain.connect(this.compressor)
+    clickGain.connect(this.mixBus)
     clickOsc.start(time)
     clickOsc.stop(time + 0.018)
   }
@@ -186,7 +201,7 @@ export class SynthEngine {
     osc.connect(shaper)
     shaper.connect(lp)
     lp.connect(gain)
-    gain.connect(this.compressor)
+    gain.connect(this.mixBus)
 
     osc.start(time)
     osc.stop(time + tailSec + 0.02)
@@ -219,13 +234,14 @@ export class SynthEngine {
     toneGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.036)
 
     const overtoneGain = this.ctx.createGain()
-    overtoneGain.gain.setValueAtTime(amp * 0.34, time)
+    overtoneGain.gain.setValueAtTime(0.0001, time)
+    overtoneGain.gain.linearRampToValueAtTime(amp * 0.34, time + 0.0012)
     overtoneGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.022)
 
     osc1.connect(toneGain)
     osc2.connect(overtoneGain)
-    toneGain.connect(this.compressor)
-    overtoneGain.connect(this.compressor)
+    toneGain.connect(this.mixBus)
+    overtoneGain.connect(this.mixBus)
 
     osc1.start(time)
     osc2.start(time)
@@ -240,12 +256,13 @@ export class SynthEngine {
     bp.Q.setValueAtTime(3.0, time)
 
     const noiseGain = this.ctx.createGain()
-    noiseGain.gain.setValueAtTime(amp * 0.52, time)
+    noiseGain.gain.setValueAtTime(0.0001, time)
+    noiseGain.gain.linearRampToValueAtTime(amp * 0.52, time + 0.0012)
     noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.012)
 
     noise.connect(bp)
     bp.connect(noiseGain)
-    noiseGain.connect(this.compressor)
+    noiseGain.connect(this.mixBus)
 
     noise.start(time, this.nextNoiseOffset(), 0.02)
   }
@@ -269,7 +286,7 @@ export class SynthEngine {
     lp.frequency.setValueAtTime(kit.clapCutoffHz, time)
 
     bp.connect(lp)
-    lp.connect(this.compressor)
+    lp.connect(this.mixBus)
 
     // Three micro-staggered hand bursts + warm tail
     const offsets = [0, 0.009, 0.018]
@@ -314,11 +331,12 @@ export class SynthEngine {
     osc.frequency.exponentialRampToValueAtTime(132, time + 0.045)
 
     const bodyGain = this.ctx.createGain()
-    bodyGain.gain.setValueAtTime(amp * 0.55, time)
+    bodyGain.gain.setValueAtTime(0.0001, time)
+    bodyGain.gain.linearRampToValueAtTime(amp * 0.55, time + 0.0015)
     bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.075)
 
     osc.connect(bodyGain)
-    bodyGain.connect(this.compressor)
+    bodyGain.connect(this.mixBus)
     osc.start(time)
     osc.stop(time + 0.085)
 
@@ -340,7 +358,7 @@ export class SynthEngine {
     noise.connect(hp)
     hp.connect(lp)
     lp.connect(noiseGain)
-    noiseGain.connect(this.compressor)
+    noiseGain.connect(this.mixBus)
     noise.start(time, this.nextNoiseOffset(), 0.13)
   }
 
@@ -436,7 +454,7 @@ export class SynthEngine {
     src.connect(bp)
     bp.connect(lp)
     lp.connect(env)
-    env.connect(this.compressor)
+    env.connect(this.mixBus)
 
     src.start(time, this.nextNoiseOffset(), duration + 0.02)
   }
@@ -568,7 +586,7 @@ export class SynthEngine {
     }
 
     filter.connect(gain)
-    gain.connect(this.compressor)
+    gain.connect(this.mixBus)
 
     for (const osc of oscillators) {
       osc.start(time)
@@ -673,8 +691,9 @@ export class SynthEngine {
 
       env.gain.setValueAtTime(0.0001, time)
       env.gain.linearRampToValueAtTime(perNoteGain * 0.92, time + 0.065)
-      env.gain.setValueAtTime(perNoteGain * 0.82, time + padDur * 0.72)
+      env.gain.linearRampToValueAtTime(perNoteGain * 0.82, time + Math.max(0.08, padDur * 0.72))
       env.gain.exponentialRampToValueAtTime(0.0001, time + padDur)
+      env.gain.linearRampToValueAtTime(0, time + padDur + 0.015)
 
       const detunes = kit.vibeCharacter === 'airy-keys' ? [-3, 3] : [-5, 5]
       const wave: OscillatorType = kit.vibeCharacter === 'airy-keys' ? 'sine' : 'sawtooth'
@@ -723,7 +742,7 @@ export class SynthEngine {
 
     src.connect(bp)
     bp.connect(gain)
-    gain.connect(this.compressor)
+    gain.connect(this.mixBus)
 
     src.start(time, 0, dur + 0.02)
   }
@@ -744,7 +763,7 @@ export class SynthEngine {
     subGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.64)
 
     sub.connect(subGain)
-    subGain.connect(this.compressor)
+    subGain.connect(this.mixBus)
     sub.start(time)
     sub.stop(time + 0.68)
 
@@ -766,7 +785,7 @@ export class SynthEngine {
     crash.connect(hp)
     hp.connect(lp)
     lp.connect(crashGain)
-    crashGain.connect(this.compressor)
+    crashGain.connect(this.mixBus)
     crash.start(time, this.nextNoiseOffset(), 1.0)
   }
 
@@ -816,13 +835,14 @@ export class SynthEngine {
     g1.gain.exponentialRampToValueAtTime(0.0001, time + decay)
 
     const g2 = this.ctx.createGain()
-    g2.gain.setValueAtTime(amp * 0.28, time)
+    g2.gain.setValueAtTime(0.0001, time)
+    g2.gain.linearRampToValueAtTime(amp * 0.28, time + 0.0012)
     g2.gain.exponentialRampToValueAtTime(0.0001, time + decay * 0.65)
 
     osc1.connect(g1)
     osc2.connect(g2)
-    g1.connect(this.compressor)
-    g2.connect(this.compressor)
+    g1.connect(this.mixBus)
+    g2.connect(this.mixBus)
 
     osc1.start(time)
     osc2.start(time)
@@ -863,7 +883,7 @@ export class SynthEngine {
     hp.connect(bp)
     bp.connect(lp)
     lp.connect(env)
-    env.connect(this.compressor)
+    env.connect(this.mixBus)
 
     src.start(time, this.nextNoiseOffset(), attackSec + decaySec + 0.02)
   }
@@ -879,15 +899,24 @@ export class SynthEngine {
     return this.noiseCursor
   }
 
+  private holdParamAt(param: AudioParam, time: number): void {
+    if (typeof param.cancelAndHoldAtTime === 'function') {
+      param.cancelAndHoldAtTime(time)
+    } else {
+      param.cancelScheduledValues(time)
+      param.setValueAtTime(param.value, time)
+    }
+  }
+
   private chokeVoice(voice: ChokedVoice | null, time: number): void {
     if (!voice) return
-    const fadeStart = Math.max(this.ctx.currentTime, time - 0.012)
-    const fadeEnd = fadeStart + 0.012
+    const fadeStart = Math.max(this.ctx.currentTime, time - 0.016)
+    const fadeEnd = fadeStart + 0.016
     try {
-      voice.gain.gain.cancelScheduledValues(fadeStart)
-      voice.gain.gain.setTargetAtTime(0.0001, fadeStart, 0.003)
+      this.holdParamAt(voice.gain.gain, fadeStart)
+      voice.gain.gain.linearRampToValueAtTime(0, fadeEnd)
       for (const osc of voice.oscillators) {
-        osc.stop(fadeEnd + 0.005)
+        osc.stop(fadeEnd + 0.008)
       }
     } catch {
       // Oscillator may already have stopped

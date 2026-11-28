@@ -245,6 +245,36 @@ button:active {
   flex: none;
 }
 
+.view-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--seg-track);
+}
+
+.view-switch__btn {
+  padding: 0.25rem 0.7rem;
+  min-block-size: max(var(--target-size), 2.125rem);
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.view-switch__btn:hover {
+  color: var(--ink);
+}
+
+.view-switch__btn[aria-pressed='true'] {
+  background: var(--seg-on);
+  color: var(--ink);
+  box-shadow: var(--seg-shadow);
+}
+
 /* Main layout */
 
 .studio-main {
@@ -269,7 +299,7 @@ button:active {
 }
 
 @media (min-width: 56rem) {
-  .console-grid {
+  .console-grid[data-view='studio'] {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     align-items: start;
   }
@@ -1010,7 +1040,7 @@ button:active {
 }
 
 @container deck (inline-size > 28rem) {
-  .feel-sliders {
+  .feel-sliders:not(.feel-sliders--single) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }

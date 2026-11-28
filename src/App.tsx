@@ -10,10 +10,13 @@ import { useTrainerStore } from './store/useTrainerStore'
 
 export default function App() {
   const theme = useTrainerStore((s) => s.theme)
+  const viewMode = useTrainerStore((s) => s.viewMode)
   const announcement = useTrainerStore((s) => s.announcement)
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
+  const setViewMode = useTrainerStore((s) => s.setViewMode)
   const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
   const [guideOpen, setGuideOpen] = useState(false)
+  const isStudio = viewMode === 'studio'
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -86,6 +89,25 @@ export default function App() {
         </div>
 
         <div className="header-actions">
+          <div className="view-switch" role="group" aria-label="Interface mode">
+            <button
+              type="button"
+              className="view-switch__btn"
+              aria-pressed={!isStudio}
+              onClick={() => setViewMode('simple')}
+            >
+              Simple
+            </button>
+            <button
+              type="button"
+              className="view-switch__btn"
+              aria-pressed={isStudio}
+              onClick={() => setViewMode('studio')}
+            >
+              Studio
+            </button>
+          </div>
+
           <button
             type="button"
             className="header-btn header-btn--guide"
@@ -148,15 +170,17 @@ export default function App() {
       <main className="studio-main">
         <PhraseStage />
 
-        <div id="controls" className="console-grid">
+        <div id="controls" className="console-grid" data-view={viewMode}>
           <div className="console-col console-col--primary">
             <StylePicker />
             <ControlsDeck />
           </div>
 
-          <div className="console-col console-col--secondary">
-            <MixerAndCounts />
-          </div>
+          {isStudio && (
+            <div className="console-col console-col--secondary">
+              <MixerAndCounts />
+            </div>
+          )}
         </div>
       </main>
 

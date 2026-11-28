@@ -12,7 +12,7 @@ import { PhraseEngine } from './phraseEngine'
 import { SynthEngine } from './synthVoices'
 
 const LOOKAHEAD_MS = 25
-const SCHEDULE_AHEAD_SEC = 0.11
+const SCHEDULE_AHEAD_SEC = 0.16
 const TRESILLO_STEPS = new Set([3, 6, 11, 14])
 const GUIRA_LONG_STEPS = new Set([0, 4, 8, 12])
 
@@ -96,7 +96,11 @@ function createAudioContext(): AudioContext {
   if (!Ctor) {
     throw new Error('Web Audio API is not supported in this environment')
   }
-  return new Ctor()
+  try {
+    return new Ctor({ latencyHint: 'playback' })
+  } catch {
+    return new Ctor()
+  }
 }
 
 export class GrooveEngine {
@@ -292,7 +296,11 @@ export class GrooveEngine {
     if (!this.isPlaying || !this.ctx || !this.synth) {
       return
     }
-    const horizon = this.ctx.currentTime + SCHEDULE_AHEAD_SEC
+    const now = this.ctx.currentTime
+    if (this.nextStepTime < now - 0.05) {
+      this.nextStepTime = now + 0.03
+    }
+    const horizon = now + SCHEDULE_AHEAD_SEC
     while (this.nextStepTime < horizon) {
       this.scheduleNextStep(this.nextStepTime)
     }
