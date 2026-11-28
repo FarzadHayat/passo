@@ -899,13 +899,30 @@ button:active {
   color: var(--ink-muted);
 }
 
-/* Style Picker */
+/* Style Picker Strip */
+
+.style-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  min-inline-size: 0;
+}
+
+.style-strip--compact {
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+}
 
 .family-bar {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
+  padding-inline: 0.2rem;
 }
 
 .family-chip {
@@ -924,73 +941,84 @@ button:active {
   color: var(--bg);
 }
 
-.style-grid {
+.style-strip__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
 }
 
-@container deck (inline-size > 30rem) {
-  .style-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (min-width: 48rem) {
+  .style-strip:not(.style-strip--compact) .style-strip__grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.35rem;
   }
 }
 
-.style-pad {
+.style-pill {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 0.35rem;
-  padding: 0.7rem 0.75rem;
-  min-block-size: max(var(--target-size), 4.1rem);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  min-inline-size: 0;
+  padding: 0.5rem 0.45rem;
+  min-block-size: max(var(--target-size), 3.15rem);
+  border-radius: calc(var(--radius-lg) - 0.3rem);
+  background: transparent;
   border: 1.5px solid transparent;
-  text-align: start;
+  text-align: center;
 }
 
-.style-pad:hover {
-  border-color: var(--border-strong);
+.style-strip--compact .style-pill {
+  padding: 0.35rem 0.25rem;
+  min-block-size: 2.75rem;
+  border-radius: 0.625rem;
+  gap: 0.08rem;
 }
 
-.style-pad[aria-pressed='true'] {
+.style-pill:hover {
+  background: var(--surface-2);
+}
+
+.style-pill[aria-pressed='true'] {
   background: var(--boom-soft);
   border-color: var(--boom);
 }
 
-.style-pad__top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.35rem;
-}
-
-.style-pad__name {
+.style-pill__name {
   font-family: var(--font-display);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--ink);
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 100%;
 }
 
-.style-pad[aria-pressed='true'] .style-pad__name {
+.style-strip--compact .style-pill__name {
+  font-size: 0.78rem;
+}
+
+.style-pill[aria-pressed='true'] .style-pill__name {
   color: var(--boom);
 }
 
-.style-pad__bpm {
-  font-size: 0.75rem;
-  font-weight: 600;
+.style-pill__bpm {
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  line-height: 1;
 }
 
-.style-pad__character {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-  line-height: 1.25;
+.style-strip--compact .style-pill__bpm {
+  font-size: 0.675rem;
+}
+
+.style-pill[aria-pressed='true'] .style-pill__bpm {
+  color: var(--ink);
 }
 
 /* Controls Deck */
@@ -1328,14 +1356,12 @@ button:active {
   }
 }
 
-/* Shared Native Modal Dialog Scroll Containment */
+/* Native Modal Dialog Scroll Containment */
 
-.style-sheet-dialog:modal,
 .settings-dialog:modal {
   overscroll-behavior: contain;
 }
 
-.style-sheet-dialog::backdrop,
 .settings-dialog::backdrop {
   background: rgba(10, 9, 14, 0.68);
   backdrop-filter: blur(4px);
@@ -1436,78 +1462,15 @@ button:active {
   min-inline-size: 0;
 }
 
-.mobile-style-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.125rem;
-  min-inline-size: 0;
-  padding: 0.15rem;
-  border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-}
-
-.mobile-style-step {
-  position: relative;
-  inline-size: 1.85rem;
-  block-size: 1.85rem;
-  min-inline-size: 1.85rem;
-  min-block-size: 1.85rem;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-}
-
-.mobile-style-step:hover {
-  background: var(--seg-on);
-  color: var(--ink);
-}
-
-.mobile-style-step svg {
-  inline-size: 0.95rem;
-  block-size: 0.95rem;
-}
-
-.mobile-style-trigger {
-  border: 0;
-  background: transparent;
-  color: var(--ink);
+.mobile-stage__name {
   font-family: var(--font-display);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  padding: 0 0.45rem 0 0.25rem;
-  block-size: 1.85rem;
-  min-block-size: 1.85rem;
-  min-inline-size: 0;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  overflow: hidden;
-}
-
-.mobile-style-trigger:hover {
-  background: var(--hover);
-}
-
-.mobile-style-trigger__name {
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.mobile-style-trigger__chevron {
-  inline-size: 0.85rem;
-  block-size: 0.85rem;
-  color: var(--boom);
-  flex: none;
 }
 
 .mobile-phase-pill {
@@ -1864,8 +1827,7 @@ button:active {
 /* Extended hit areas for visually compact icon buttons on touch screens */
 
 @media (pointer: coarse) {
-  .app-shell[data-mobile-deck='true'] .header-btn::after,
-  .mobile-style-step::after {
+  .app-shell[data-mobile-deck='true'] .header-btn::after {
     content: '';
     position: absolute;
     inset: -5px;
@@ -1902,6 +1864,11 @@ button:active {
     gap: 0.38rem;
   }
 
+  .style-strip--compact .style-pill {
+    min-block-size: 2.45rem;
+    padding: 0.28rem 0.2rem;
+  }
+
   .mobile-step-btn,
   .bar-fader {
     block-size: 2.75rem;
@@ -1918,50 +1885,6 @@ button:active {
     block-size: 3rem;
     min-block-size: 3rem;
   }
-}
-
-/* Native Bottom-Sheet Dialog for Groove Style Picker */
-
-.style-sheet-dialog {
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 1.375rem;
-  background: var(--surface);
-  color: var(--ink);
-  inline-size: min(28rem, calc(100dvw - 1.25rem));
-  max-block-size: min(82dvh, 34rem);
-  overflow: auto;
-  margin-block-start: auto;
-  margin-block-end: max(0.75rem, env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-}
-
-.style-sheet__shell {
-  padding: 0.9rem 0.85rem 0.9rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.style-sheet__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-inline: 0.15rem;
-}
-
-.style-sheet__title {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.style-sheet__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
 }
 
 /* Native Settings Sheet / Dialog */

@@ -38,16 +38,21 @@ function assertValidPattern(grid: PatternGrid): void {
 }
 
 describe('Style Registry', () => {
-  it('registers all 6 Zouk & Lambada styles and declares future dance families', () => {
+  it('registers all 6 Zouk & Lambada styles slow to fast and declares future dance families', () => {
     const zoukStyles = getStylesByFamily('zouk-lambada')
     expect(zoukStyles.map((s) => s.id)).toEqual([
-      'club-zouk',
-      'cabo-lambada',
-      'social-zouk',
       'lyrical-flow',
+      'club-zouk',
+      'social-zouk',
       'urban-rnb',
+      'cabo-lambada',
       'classic-lambada',
     ])
+    for (let i = 1; i < zoukStyles.length; i += 1) {
+      expect(zoukStyles[i]!.tempo.defaultBpm).toBeGreaterThanOrEqual(
+        zoukStyles[i - 1]!.tempo.defaultBpm,
+      )
+    }
 
     const availableFamilies = DANCE_FAMILIES.filter((f) => f.available)
     const futureFamilies = DANCE_FAMILIES.filter((f) => !f.available)

@@ -3,7 +3,11 @@ import { DANCE_FAMILIES, getStylesByFamily } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { DanceFamilyId } from '../types/music'
 
-export function StylePicker() {
+export interface StylePickerProps {
+  compact?: boolean
+}
+
+export function StylePicker({ compact = false }: StylePickerProps) {
   const styleId = useTrainerStore((s) => s.styleId)
   const selectStyle = useTrainerStore((s) => s.selectStyle)
 
@@ -15,55 +19,44 @@ export function StylePicker() {
   const styles = getStylesByFamily(activeFamily)
 
   return (
-    <section className="panel deck-panel" aria-labelledby="styles-heading">
-      <div className="panel__head">
-        <h2 id="styles-heading" className="panel__title">
-          Groove Style
-        </h2>
+    <div
+      className={compact ? 'style-strip style-strip--compact' : 'style-strip'}
+      aria-label="Groove styles"
+    >
+      {availableFamilies.length > 1 && (
+        <div className="family-bar" role="group" aria-label="Dance family">
+          {availableFamilies.map((family) => (
+            <button
+              key={family.id}
+              type="button"
+              className="family-chip"
+              aria-pressed={family.id === activeFamily}
+              onClick={() => setActiveFamily(family.id)}
+            >
+              {family.name}
+            </button>
+          ))}
+        </div>
+      )}
 
-        {availableFamilies.length > 1 && (
-          <div className="family-bar" role="group" aria-label="Dance family">
-            {availableFamilies.map((family) => {
-              const isSelected = family.id === activeFamily
-              return (
-                <button
-                  key={family.id}
-                  type="button"
-                  className="family-chip"
-                  aria-pressed={isSelected}
-                  onClick={() => setActiveFamily(family.id)}
-                >
-                  {family.name}
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="style-grid" role="group" aria-label="Dance styles">
+      <div className="style-strip__grid" role="group" aria-label="Groove style">
         {styles.map((style) => {
           const isSelected = style.id === styleId
-          const [minSweet, maxSweet] = style.tempo.sweetSpot
           return (
             <button
               key={style.id}
               type="button"
-              className="style-pad"
+              className="style-pill"
               aria-pressed={isSelected}
+              aria-label={`${style.name}, ${style.tempo.defaultBpm} BPM`}
               onClick={() => selectStyle(style.id)}
             >
-              <span className="style-pad__top">
-                <span className="style-pad__name">{style.name}</span>
-                <span className="style-pad__bpm">
-                  {minSweet}-{maxSweet}
-                </span>
-              </span>
-              <span className="style-pad__character">{style.character}</span>
+              <span className="style-pill__name">{style.shortName}</span>
+              <span className="style-pill__bpm">{style.tempo.defaultBpm}</span>
             </button>
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }

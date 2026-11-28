@@ -137,11 +137,11 @@ export default function App() {
           <MobileSimpleDeck />
         ) : (
           <>
+            <StylePicker />
             <PhraseStage />
 
             <div id="controls" className="console-grid">
               <div className="console-col console-col--primary">
-                <StylePicker />
                 <ControlsDeck />
               </div>
             </div>

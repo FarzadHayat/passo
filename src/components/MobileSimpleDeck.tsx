@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   PHASE_LABELS,
   formatTelegraph,
@@ -9,7 +8,7 @@ import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
-import { StyleSheetDialog } from './StyleSheetDialog'
+import { StylePicker } from './StylePicker'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
   { value: 'off', label: 'Off', ariaLabel: 'Phrase events off' },
@@ -25,14 +24,12 @@ export function MobileSimpleDeck() {
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
 
-  const stepStyle = useTrainerStore((s) => s.stepStyle)
   const setBpm = useTrainerStore((s) => s.setBpm)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
 
-  const [styleSheetOpen, setStyleSheetOpen] = useState(false)
   const { stageRef, live } = useStageTelemetry()
 
   const style = getStyleById(styleId)
@@ -61,50 +58,7 @@ export function MobileSimpleDeck() {
       >
         <div className="mobile-stage__inner">
           <div className="mobile-stage__top">
-            <div className="mobile-style-bar" role="group" aria-label="Groove style selector">
-              <button
-                type="button"
-                className="mobile-style-step"
-                onClick={() => stepStyle(-1)}
-                aria-label="Previous groove style"
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
-                  <path d="m12 5-5 5 5 5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              <button
-                type="button"
-                className="mobile-style-trigger"
-                onClick={() => setStyleSheetOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={styleSheetOpen}
-                aria-label={`Groove style: ${style.name}. Choose style`}
-              >
-                <span className="mobile-style-trigger__name">{style.name}</span>
-                <svg
-                  className="mobile-style-trigger__chevron"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <path d="m6 8 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-
-              <button
-                type="button"
-                className="mobile-style-step"
-                onClick={() => stepStyle(1)}
-                aria-label="Next groove style"
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.1" aria-hidden="true">
-                  <path d="m8 5 5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </div>
+            <span className="mobile-stage__name">{style.name}</span>
 
             {hasTelegraph ? (
               <span className="mobile-phase-pill" data-alert="true" role="status">
@@ -178,6 +132,8 @@ export function MobileSimpleDeck() {
       </section>
 
       <div id="controls" className="mobile-controls">
+        <StylePicker compact />
+
         <div className="mobile-tempo-row" role="group" aria-label="Tempo controls">
           <button
             type="button"
@@ -268,8 +224,6 @@ export function MobileSimpleDeck() {
           </button>
         </div>
       </div>
-
-      <StyleSheetDialog open={styleSheetOpen} onClose={() => setStyleSheetOpen(false)} />
     </div>
   )
 }
