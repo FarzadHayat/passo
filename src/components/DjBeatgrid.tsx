@@ -39,13 +39,13 @@ function readPalette(el: HTMLElement): Palette {
   const styles = window.getComputedStyle(el)
   const get = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback
   return {
-    boom: get('--boom', '#F2A93B'),
-    chick: get('--chick', '#3EC9A7'),
-    event: get('--break', '#F05D74'),
-    ink: get('--ink', '#F5F1E8'),
-    muted: get('--ink-muted', '#A8A1B3'),
-    border: get('--border', 'rgba(245,241,232,0.12)'),
-    surface: get('--surface-2', '#25222F'),
+    boom: get('--vfd-boom', get('--boom', '#FFA133')),
+    chick: get('--vfd-chick', get('--chick', '#3BE8C2')),
+    event: get('--vfd-break', get('--break', '#FF5E73')),
+    ink: get('--vfd-ink', get('--ink', '#E6F4EE')),
+    muted: get('--vfd-muted', get('--ink-muted', '#72A89C')),
+    border: get('--vfd-border', get('--border', 'rgba(114, 168, 156, 0.24)')),
+    surface: get('--vfd-bg', get('--surface-2', '#0A1110')),
   }
 }
 

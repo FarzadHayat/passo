@@ -4,7 +4,6 @@ import { mediaSessionBridge } from '../audio/mediaSession'
 import { TapTempoTracker } from '../audio/tapTempo'
 import { DEFAULT_STYLE_ID, getStyleById, getStylesByFamily } from '../styles/registry'
 import type {
-  CueMode,
   DanceStyleDefinition,
   LayerMixState,
   PhraseFrequency,
@@ -14,7 +13,6 @@ import type {
 
 const STORAGE_KEY = 'passo:v1'
 const VALID_FREQUENCIES: readonly PhraseFrequency[] = ['off', '16', '32', 'surprise']
-const VALID_CUE_MODES: readonly CueMode[] = ['off', 'downbeat', 'full']
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -33,7 +31,6 @@ export interface TrainerStore extends TrainerSettings {
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
   setPhraseFrequency: (f: PhraseFrequency) => void
-  setCueMode: (mode: CueMode) => void
   setTempoRamp: (patch: Partial<TempoRampConfig>) => void
   togglePlay: () => Promise<void>
   tapTempo: () => void
@@ -68,7 +65,7 @@ function buildStyleDefaults(style: DanceStyleDefinition): TrainerSettings {
     phraseFrequency: style.defaults.phraseFrequency,
     breakStyle: style.defaults.breakStyle,
     countingModeId: style.defaults.countingModeId,
-    cueMode: 'downbeat',
+    cueMode: 'off',
     mix: createDefaultMix(),
     tempoRamp: {
       enabled: false,
@@ -133,12 +130,6 @@ function loadInitialState(): PersistedState {
         ? (rawSettings.phraseFrequency as PhraseFrequency)
         : defaults.phraseFrequency
 
-    const cueMode =
-      typeof rawSettings.cueMode === 'string' &&
-      (VALID_CUE_MODES as readonly string[]).includes(rawSettings.cueMode)
-        ? (rawSettings.cueMode as CueMode)
-        : defaults.cueMode
-
     const rawRamp = isRecord(rawSettings.tempoRamp) ? rawSettings.tempoRamp : null
     const tempoRamp: TempoRampConfig = {
       enabled: typeof rawRamp?.enabled === 'boolean' ? rawRamp.enabled : defaults.tempoRamp.enabled,
@@ -163,7 +154,6 @@ function loadInitialState(): PersistedState {
         ...defaults,
         bpm,
         phraseFrequency,
-        cueMode,
         tempoRamp,
       },
       theme,
@@ -318,13 +308,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       commitSettings(() => ({
         phraseFrequency: f,
         announcement: f === 'off' ? 'Phrase events off' : `Phrase events every ${f}`,
-      }))
-    },
-
-    setCueMode: (mode) => {
-      commitSettings(() => ({
-        cueMode: mode,
-        announcement: `Count cue ${mode}`,
       }))
     },
 

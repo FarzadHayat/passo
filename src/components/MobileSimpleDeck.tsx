@@ -5,7 +5,7 @@ import {
 } from '../hooks/useStageTelemetry'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
-import type { CueMode, PhraseFrequency } from '../types/music'
+import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
 import { StylePicker } from './StylePicker'
@@ -17,12 +17,6 @@ const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaL
   { value: 'surprise', label: 'Surprise', ariaLabel: 'Surprise phrase events' },
 ]
 
-const CUE_OPTIONS: readonly { value: CueMode; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'downbeat', label: 'Downbeat' },
-  { value: 'full', label: 'Full' },
-]
-
 const RAMP_STEPS: readonly number[] = [1, 2, 4]
 
 export function MobileSimpleDeck() {
@@ -30,14 +24,12 @@ export function MobileSimpleDeck() {
   const bpm = useTrainerStore((s) => s.bpm)
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
-  const cueMode = useTrainerStore((s) => s.cueMode)
   const tempoRamp = useTrainerStore((s) => s.tempoRamp)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
 
   const setBpm = useTrainerStore((s) => s.setBpm)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
-  const setCueMode = useTrainerStore((s) => s.setCueMode)
   const setTempoRamp = useTrainerStore((s) => s.setTempoRamp)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
@@ -251,29 +243,6 @@ export function MobileSimpleDeck() {
                 aria-label={option.ariaLabel}
                 aria-pressed={phraseFrequency === option.value}
                 onClick={() => setPhraseFrequency(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mobile-events-row">
-          <span className="mobile-events-row__label" id="mobile-cue-mode-label">
-            Cue
-          </span>
-          <div
-            className="mobile-seg-bar mobile-seg-bar--3"
-            role="group"
-            aria-labelledby="mobile-cue-mode-label"
-          >
-            {CUE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="mobile-seg-btn"
-                aria-pressed={cueMode === option.value}
-                onClick={() => setCueMode(option.value)}
               >
                 {option.label}
               </button>
