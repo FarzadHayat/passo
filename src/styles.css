@@ -424,10 +424,11 @@ button:active {
   display: none;
 }
 
-.stage-shell[data-phase='break'],
-.stage-shell[data-phase='drop'],
-.stage-shell[data-phase='build'] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--break) 45%, transparent);
+/* Event warning: recolor the screen's own frame, outside the boom/chick rings, so layout never changes. */
+.stage-shell[data-phase='break'] .beatgrid-screen,
+.stage-shell[data-phase='drop'] .beatgrid-screen,
+.stage-shell[data-phase='build'] .beatgrid-screen {
+  border-color: color-mix(in srgb, var(--break) 75%, var(--well));
 }
 
 .stage-inner {
