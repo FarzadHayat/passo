@@ -7,7 +7,10 @@ import {
 } from '../hooks/useStageTelemetry'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
+import { DjBeatgrid } from './DjBeatgrid'
 import { HintButton } from './HintButton'
+
+const STEP_ROLE_LABELS: readonly string[] = ['Boom', '·', 'Chick', 'Chick', 'Boom', '·', 'Chick', 'Chick']
 
 export function PhraseStage() {
   const styleId = useTrainerStore((s) => s.styleId)
@@ -66,14 +69,17 @@ export function PhraseStage() {
         </div>
 
         <div className="stage-focal">
-          <div className="count-orb" aria-hidden="true">
-            <span className="count-orb__ring count-orb__ring--boom" />
-            <span className="count-orb__ring count-orb__ring--chick" />
-            <span className="count-orb__value">{live.activeLabel}</span>
-            <span className="count-orb__sub">
-              {isPlaying ? `${live.danceCountInBar} / ${stepCount}` : activeMode.label}
-            </span>
-          </div>
+          <DjBeatgrid
+            activeLabel={live.activeLabel}
+            stepKind={live.stepKind}
+            phase={live.phase}
+            barInPhrase={live.barInPhrase}
+            phraseBars={phraseBarCount}
+            danceCountInBar={live.danceCountInBar}
+            stepCount={stepCount}
+            modeLabel={activeMode.label}
+            queuedTrigger={live.queuedTrigger}
+          />
         </div>
 
         <div className="stage-rails" aria-hidden="true">
@@ -83,6 +89,7 @@ export function PhraseStage() {
               const isActive = isPlaying && live.danceCountInBar === countNum
               const isBoom = countNum === 1 || countNum === 5
               const isChick = countNum === 3 || countNum === 4 || countNum === 7 || countNum === 8
+              const roleLabel = STEP_ROLE_LABELS[idx] ?? '·'
               return (
                 <div
                   key={countNum}
@@ -92,6 +99,7 @@ export function PhraseStage() {
                 >
                   <span className="count-dot__pip" />
                   <span className="count-dot__num">{countNum}</span>
+                  <span className="count-dot__sub">{roleLabel}</span>
                 </div>
               )
             })}
@@ -121,67 +129,70 @@ export function PhraseStage() {
           </div>
         </div>
 
-        <div className="stage-transport">
-          <button
-            type="button"
-            className="transport-play"
-            onClick={() => {
-              void togglePlay()
-            }}
-            aria-pressed={isPlaying}
-            aria-label={isPlaying ? 'Stop groove' : 'Play groove'}
-          >
-            {isPlaying ? (
-              <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
-              </svg>
-            ) : (
-              <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7.5 5.25L19 12L7.5 18.75V5.25Z" fill="currentColor" />
-              </svg>
-            )}
-            <span>{isPlaying ? 'Stop' : 'Play'}</span>
-          </button>
-
-          <div className="bpm-cluster" role="group" aria-label="Tempo controls">
+        <div className="stage-controls-deck">
+          <div className="stage-transport">
             <button
               type="button"
-              className="bpm-step-btn"
-              onClick={() => nudgeBpm(-1)}
-              aria-label="Decrease tempo by 1 BPM"
+              className="transport-play"
+              data-playing={isPlaying ? 'true' : 'false'}
+              onClick={() => {
+                void togglePlay()
+              }}
+              aria-label={isPlaying ? 'Stop groove' : 'Play groove'}
             >
-              -1
+              {isPlaying ? (
+                <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
+                </svg>
+              ) : (
+                <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7.5 5.25L19 12L7.5 18.75V5.25Z" fill="currentColor" />
+                </svg>
+              )}
+              <span>{isPlaying ? 'Stop' : 'Play'}</span>
             </button>
 
-            <div className="bpm-readout">
-              <span className="bpm-readout__num">{bpm}</span>
-              <span className="bpm-readout__unit">BPM</span>
+            <div className="bpm-cluster" role="group" aria-label="Tempo controls">
+              <button
+                type="button"
+                className="bpm-step-btn"
+                onClick={() => nudgeBpm(-1)}
+                aria-label="Decrease tempo by 1 BPM"
+              >
+                -1
+              </button>
+
+              <div className="bpm-readout">
+                <span className="bpm-readout__num">{bpm}</span>
+                <span className="bpm-readout__unit">BPM</span>
+              </div>
+
+              <button
+                type="button"
+                className="bpm-step-btn"
+                onClick={() => nudgeBpm(1)}
+                aria-label="Increase tempo by 1 BPM"
+              >
+                +1
+              </button>
+
+              <HintButton
+                className="bpm-util-btn"
+                onClick={tapTempo}
+                aria-label="Tap tempo"
+                hintTitle={STAGE_HINTS.tap.title}
+                hint={STAGE_HINTS.tap.body}
+              >
+                Tap
+              </HintButton>
             </div>
-
-            <button
-              type="button"
-              className="bpm-step-btn"
-              onClick={() => nudgeBpm(1)}
-              aria-label="Increase tempo by 1 BPM"
-            >
-              +1
-            </button>
-
-            <HintButton
-              className="bpm-util-btn"
-              onClick={tapTempo}
-              aria-label="Tap tempo"
-              hintTitle={STAGE_HINTS.tap.title}
-              hint={STAGE_HINTS.tap.body}
-            >
-              Tap
-            </HintButton>
           </div>
 
           <div className="trigger-pads" role="group" aria-label="Live musicality triggers">
             {TRIGGER_ITEMS.map(({ kind, label, keyHint }) => {
               const isQueued = live.queuedTrigger === kind
               const isLive = isPlaying && live.phase === kind
+              const stateText = isLive ? 'Live now' : isQueued ? 'Armed · next bar' : 'Tap to arm'
               const hint = TRIGGER_HINTS[kind]
               return (
                 <HintButton
@@ -189,14 +200,21 @@ export function PhraseStage() {
                   className="trigger-pad"
                   onClick={() => handleManualTrigger(kind)}
                   aria-pressed={isQueued || isLive}
+                  data-kind={kind}
                   data-state={isQueued ? 'queued' : isLive ? 'active' : 'idle'}
                   hintTitle={hint.title}
                   hint={hint.body}
                 >
-                  <span className="trigger-pad__label">{label}</span>
-                  <kbd className="trigger-pad__key" aria-hidden="true">
-                    {keyHint}
-                  </kbd>
+                  <span className="trigger-pad__top" aria-hidden="true">
+                    <span className="trigger-pad__led" />
+                    <kbd className="trigger-pad__key">{keyHint}</kbd>
+                  </span>
+                  <span className="trigger-pad__body">
+                    <span className="trigger-pad__label">{label}</span>
+                    <span className="trigger-pad__state" aria-hidden="true">
+                      {stateText}
+                    </span>
+                  </span>
                 </HintButton>
               )
             })}

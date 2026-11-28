@@ -226,4 +226,12 @@ export interface PlaybackTelemetry {
   pulseChick: number
   /** Current effective BPM (may differ during Tempo Ramp). */
   currentBpm: number
+  /** Monotonic bar counter since playback started (for continuous beatgrid scrolling). */
+  totalBars: number
+  /** Normalized progress (0..1) within the active 16th-note step. */
+  stepProgress: number
+  /** Planned event for the next phrase arrival, used to preview upcoming breaks/drops. */
+  upcomingPhraseEvent: ResolvedBreakStyle | null
+  /** Remaining bars for an active manual override (e.g. 2-bar half-time). */
+  manualRemainingBars: number
 }

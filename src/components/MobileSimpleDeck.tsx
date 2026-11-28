@@ -10,6 +10,7 @@ import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
+import { DjBeatgrid } from './DjBeatgrid'
 import { HintButton } from './HintButton'
 import { StyleSheetDialog } from './StyleSheetDialog'
 
@@ -130,22 +131,18 @@ export function MobileSimpleDeck() {
             )}
           </div>
 
-          <div className="mobile-orb" aria-hidden="true">
-            <span className="count-orb__ring count-orb__ring--boom" />
-            <span className="count-orb__ring count-orb__ring--chick" />
-
-            <div className="mobile-orb__corners">
-              <span>{activeMode.label}</span>
-              <span>
-                Bar {live.barInPhrase + 1} / {phraseBarCount}
-              </span>
-            </div>
-
-            <span className="mobile-orb__value">{live.activeLabel}</span>
-            <span className="mobile-orb__sub">
-              {isPlaying ? `${live.danceCountInBar} / ${stepCount}` : style.character}
-            </span>
-          </div>
+          <DjBeatgrid
+            activeLabel={live.activeLabel}
+            stepKind={live.stepKind}
+            phase={live.phase}
+            barInPhrase={live.barInPhrase}
+            phraseBars={phraseBarCount}
+            danceCountInBar={live.danceCountInBar}
+            stepCount={stepCount}
+            modeLabel={activeMode.label}
+            queuedTrigger={live.queuedTrigger}
+            compact
+          />
 
           <div className="mobile-rails" aria-hidden="true">
             <div className="mobile-count-strip">
@@ -281,6 +278,7 @@ export function MobileSimpleDeck() {
                 className="mobile-pad"
                 onClick={() => handleManualTrigger(kind)}
                 aria-pressed={isQueued || isLive}
+                data-kind={kind}
                 data-state={isQueued ? 'queued' : isLive ? 'active' : 'idle'}
                 hintTitle={hint.title}
                 hint={hint.body}
@@ -296,10 +294,10 @@ export function MobileSimpleDeck() {
           <button
             type="button"
             className="transport-play mobile-play"
+            data-playing={isPlaying ? 'true' : 'false'}
             onClick={() => {
               void togglePlay()
             }}
-            aria-pressed={isPlaying}
             aria-label={isPlaying ? 'Stop groove' : 'Play groove'}
           >
             {isPlaying ? (

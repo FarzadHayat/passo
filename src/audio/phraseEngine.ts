@@ -23,8 +23,11 @@ export interface PhraseConfig {
 export interface StepDirective {
   barInPhrase: number
   phraseBars: number
+  totalBars: number
   phase: SectionPhase
   activeEvent: ResolvedBreakStyle | null
+  upcomingPhraseEvent: ResolvedBreakStyle | null
+  manualRemainingBars: number
   countsUntilEvent: number | null
   queuedTrigger: ManualTriggerKind | null
   patternMode: 'base' | 'lift' | 'halfTime'
@@ -58,6 +61,7 @@ function createMulberry32(seed: number): () => number {
 export class PhraseEngine {
   private readonly rng: () => number
   private phraseIndex = 0
+  private totalBars = 0
   private barInPhrase = 0
   private stepInBar = 0
   private phraseBars: 2 | 4 = 4
@@ -77,6 +81,7 @@ export class PhraseEngine {
 
   reset(config?: PhraseConfig): void {
     this.phraseIndex = 0
+    this.totalBars = 0
     this.barInPhrase = 0
     this.stepInBar = 0
     this.phraseBars = config ? this.resolveInitialPhraseBars(config) : 4
@@ -252,8 +257,11 @@ export class PhraseEngine {
     const base: StepDirective = {
       barInPhrase: bar,
       phraseBars,
+      totalBars: this.totalBars,
       phase: 'groove',
       activeEvent: null,
+      upcomingPhraseEvent: this.upcomingPhraseEvent,
+      manualRemainingBars: this.manualRemainingBars,
       countsUntilEvent: null,
       queuedTrigger: this.queuedTrigger,
       patternMode: 'base',
@@ -457,6 +465,7 @@ export class PhraseEngine {
 
     // Bar boundary reached
     this.stepInBar = 0
+    this.totalBars += 1
 
     // Progress or clear active manual event
     if (this.manualActiveEvent && this.manualRemainingBars > 0) {

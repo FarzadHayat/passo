@@ -18,6 +18,7 @@ const GUIRA_LONG_STEPS = new Set([0, 4, 8, 12])
 
 interface ScheduledTelemetryEvent {
   time: number
+  stepDur: number
   telemetry: PlaybackTelemetry
   boomStrength: number
   chickStrength: number
@@ -69,6 +70,10 @@ function createIdleTelemetry(bpm: number, phraseBars: number): PlaybackTelemetry
     pulseBoom: 0,
     pulseChick: 0,
     currentBpm: bpm,
+    totalBars: 0,
+    stepProgress: 0,
+    upcomingPhraseEvent: null,
+    manualRemainingBars: 0,
   }
 }
 
@@ -124,6 +129,8 @@ export class GrooveEngine {
   private lastBoomStrength = 0
   private lastChickHitTime = -10
   private lastChickStrength = 0
+  private lastStepTime = 0
+  private lastStepDuration = 0.2
 
   start(settings: TrainerSettings): void {
     this.settings = { ...settings }
@@ -155,6 +162,8 @@ export class GrooveEngine {
     this.lastBoomStrength = 0
     this.lastChickHitTime = -10
     this.lastChickStrength = 0
+    this.lastStepTime = 0
+    this.lastStepDuration = 60 / this.currentBpm / 4
 
     const initialPhraseBars = this.phraseEngine.getPosition().phraseBars
     this.lastTelemetry = {
@@ -184,6 +193,7 @@ export class GrooveEngine {
     }
     this.synth?.silenceActiveTails()
     this.telemetryQueue = []
+    this.lastStepTime = 0
     this.phraseEngine.clearManualTrigger()
     this.lastTelemetry = createIdleTelemetry(
       this.currentBpm,
@@ -246,6 +256,8 @@ export class GrooveEngine {
     ) {
       const event = this.telemetryQueue.shift()!
       this.lastTelemetry = event.telemetry
+      this.lastStepTime = event.time
+      this.lastStepDuration = event.stepDur
       if (event.boomStrength > 0) {
         this.lastBoomHitTime = event.time
         this.lastBoomStrength = event.boomStrength
@@ -260,6 +272,10 @@ export class GrooveEngine {
     const chickAge = Math.max(0, now - this.lastChickHitTime)
     const rawBoom = this.lastBoomStrength * Math.exp(-boomAge / 0.14)
     const rawChick = this.lastChickStrength * Math.exp(-chickAge / 0.11)
+    const stepProgress =
+      this.lastStepTime > 0 && this.lastStepDuration > 0
+        ? Math.max(0, Math.min(1, (now - this.lastStepTime) / this.lastStepDuration))
+        : 0
 
     return {
       ...this.lastTelemetry,
@@ -268,6 +284,7 @@ export class GrooveEngine {
       pulseBoom: rawBoom < 0.005 ? 0 : Math.min(1, rawBoom),
       pulseChick: rawChick < 0.005 ? 0 : Math.min(1, rawChick),
       currentBpm: this.currentBpm,
+      stepProgress,
     }
   }
 
@@ -567,10 +584,15 @@ export class GrooveEngine {
       pulseBoom: boomPulse,
       pulseChick: chickPulse,
       currentBpm: this.currentBpm,
+      totalBars: directive.totalBars,
+      stepProgress: 0,
+      upcomingPhraseEvent: directive.upcomingPhraseEvent,
+      manualRemainingBars: directive.manualRemainingBars,
     }
 
     this.telemetryQueue.push({
       time,
+      stepDur,
       telemetry,
       boomStrength: boomPulse,
       chickStrength: chickPulse,
