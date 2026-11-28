@@ -29,20 +29,15 @@ const VALID_BREAK_STYLES: readonly BreakStyle[] = [
 const VALID_CUE_MODES: readonly CueMode[] = ['off', 'downbeat', 'full']
 
 export type ThemeMode = 'dark' | 'light'
-export type ViewMode = 'simple' | 'studio'
 
 interface PersistedState {
   settings: TrainerSettings
   theme: ThemeMode
-  viewMode: ViewMode
-  showStepGrid: boolean
 }
 
 export interface TrainerStore extends TrainerSettings {
   isPlaying: boolean
   theme: ThemeMode
-  viewMode: ViewMode
-  showStepGrid: boolean
   announcement: string
 
   selectStyle: (styleId: string) => void
@@ -50,9 +45,7 @@ export interface TrainerStore extends TrainerSettings {
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
   setEnergy: (v: number) => void
-  setBounce: (v: number) => void
   setPhraseFrequency: (f: PhraseFrequency) => void
-  setBreakStyle: (s: BreakStyle) => void
   setCountingMode: (id: string) => void
   setCueMode: (mode: CueMode) => void
   setLayerLevel: (layer: LayerId, level: number) => void
@@ -62,8 +55,6 @@ export interface TrainerStore extends TrainerSettings {
   triggerManual: (kind: ManualTriggerKind) => void
   tapTempo: () => void
   toggleTheme: () => void
-  setViewMode: (mode: ViewMode) => void
-  toggleStepGrid: () => void
   resetStyleDefaults: () => void
 }
 
@@ -156,8 +147,6 @@ function loadInitialState(): PersistedState {
   const fallback: PersistedState = {
     settings: buildStyleDefaults(fallbackStyle),
     theme: 'dark',
-    viewMode: 'simple',
-    showStepGrid: false,
   }
 
   if (typeof window === 'undefined') return fallback
@@ -231,8 +220,6 @@ function loadInitialState(): PersistedState {
     }
 
     const theme: ThemeMode = parsed.theme === 'light' ? 'light' : 'dark'
-    const viewMode: ViewMode = parsed.viewMode === 'studio' ? 'studio' : 'simple'
-    const showStepGrid = typeof parsed.showStepGrid === 'boolean' ? parsed.showStepGrid : false
 
     return {
       settings: {
@@ -250,8 +237,6 @@ function loadInitialState(): PersistedState {
         masterVolume: defaults.masterVolume,
       },
       theme,
-      viewMode,
-      showStepGrid,
     }
   } catch {
     return fallback
@@ -264,8 +249,6 @@ function persistState(state: TrainerStore): void {
     const payload: PersistedState = {
       settings: extractTrainerSettings(state),
       theme: state.theme,
-      viewMode: state.viewMode,
-      showStepGrid: state.showStepGrid,
     }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
@@ -347,8 +330,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
     ...initial.settings,
     isPlaying: false,
     theme: initial.theme,
-    viewMode: initial.viewMode,
-    showStepGrid: initial.showStepGrid,
     announcement: '',
 
     selectStyle: (styleId) => {
@@ -414,22 +395,10 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       commitSettings(() => ({ energy: clamped }))
     },
 
-    setBounce: (v) => {
-      const clamped = clamp(v, 0, 1)
-      commitSettings(() => ({ bounce: clamped }))
-    },
-
     setPhraseFrequency: (f) => {
       commitSettings(() => ({
         phraseFrequency: f,
         announcement: f === 'off' ? 'Phrase events off' : `Phrase events every ${f}`,
-      }))
-    },
-
-    setBreakStyle: (s) => {
-      commitSettings(() => ({
-        breakStyle: s,
-        announcement: `Break style ${s.replaceAll('-', ' ')}`,
       }))
     },
 
@@ -565,28 +534,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
         () => ({
           theme: nextTheme,
           announcement: `${nextTheme === 'light' ? 'Light' : 'Dark'} theme`,
-        }),
-        false,
-      )
-    },
-
-    setViewMode: (mode) => {
-      if (get().viewMode === mode) return
-      commitSettings(
-        () => ({
-          viewMode: mode,
-          announcement: mode === 'studio' ? 'Studio view' : 'Simple view',
-        }),
-        false,
-      )
-    },
-
-    toggleStepGrid: () => {
-      const next = !get().showStepGrid
-      commitSettings(
-        () => ({
-          showStepGrid: next,
-          announcement: next ? 'Pattern grid shown' : 'Pattern grid hidden',
         }),
         false,
       )

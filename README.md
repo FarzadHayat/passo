@@ -10,7 +10,7 @@ Live app: **https://passo.farzadhayat.dev**
 
 - **6 Zouk and Lambada grooves**: Club Zouk Remix, Cabo-Lambada, Social Zouk, Lyrical Flow, Urban R&B Zouk, and Classic Lambada, synthesized live in the browser with Web Audio.
 - **Live phrasing and breaks**: Automatic breaks and drops every 16 or 32 counts (or surprise timing), plus instant bar-quantized **Break**, **Drop**, and **Half-Time** triggers.
-- **Simple and Studio views**: Opens in a calm single-column Simple view for studio practice; switch to Studio for Tempo Ramp, Bounce, Break Styles, Count Display/Cue, Layer Mixer, and the 16-step Pattern Grid.
+- **Focused practice view + Settings sheet**: One clean screen for practice (with a one-screen deck on phones), plus a Settings sheet for Count Display, Count Cue, Tempo Ramp, and Layer Mix.
 - **Installable offline PWA**: Works on phones and laptops with no audio files to download and screen wake-lock while playing.
 - **Extensible dance registry**: Built around a declarative style registry (`src/styles/registry.ts`) so additional partner dances (Bachata, Salsa, Kizomba, West Coast Swing) plug in without rewriting the audio engine.
 

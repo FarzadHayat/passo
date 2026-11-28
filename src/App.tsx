@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
 import { HintButton } from './components/HintButton'
-import { MixerAndCounts } from './components/MixerAndCounts'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
 import { QuickGuideDialog } from './components/QuickGuideDialog'
+import { SettingsDialog } from './components/SettingsDialog'
 import { StylePicker } from './components/StylePicker'
 import { STAGE_HINTS } from './data/controlHints'
 import { useMediaQuery } from './hooks/useMediaQuery'
@@ -12,15 +12,17 @@ import { useTrainerStore } from './store/useTrainerStore'
 
 export default function App() {
   const theme = useTrainerStore((s) => s.theme)
-  const viewMode = useTrainerStore((s) => s.viewMode)
   const announcement = useTrainerStore((s) => s.announcement)
+  const tempoRampEnabled = useTrainerStore((s) => s.tempoRamp.enabled)
+  const hasMutedLayer = useTrainerStore(
+    (s) => s.mix.boom.muted || s.mix.chick.muted || s.mix.bass.muted || s.mix.vibe.muted,
+  )
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
-  const setViewMode = useTrainerStore((s) => s.setViewMode)
   const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
   const [guideOpen, setGuideOpen] = useState(false)
-  const isStudio = viewMode === 'studio'
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
-  const isMobileSimple = !isStudio && isMobileViewport
+  const hasActiveSettings = tempoRampEnabled || hasMutedLayer
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -76,7 +78,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className="app-shell" data-mobile-deck={isMobileSimple ? 'true' : 'false'}>
+    <div className="app-shell" data-mobile-deck={isMobileViewport ? 'true' : 'false'}>
       <a className="skip-link" href="#controls">
         Skip to controls
       </a>
@@ -93,24 +95,30 @@ export default function App() {
         </div>
 
         <div className="header-actions">
-          <div className="view-switch" role="group" aria-label="Interface mode">
-            <button
-              type="button"
-              className="view-switch__btn"
-              aria-pressed={!isStudio}
-              onClick={() => setViewMode('simple')}
-            >
-              Simple
-            </button>
-            <button
-              type="button"
-              className="view-switch__btn"
-              aria-pressed={isStudio}
-              onClick={() => setViewMode('studio')}
-            >
-              Studio
-            </button>
-          </div>
+          <button
+            type="button"
+            className="header-btn header-btn--settings"
+            data-active={hasActiveSettings ? 'true' : 'false'}
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open settings"
+            aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
+          >
+            <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 6h16M4 12h16M4 18h16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+              <circle cx="9" cy="6" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="15.5" cy="12" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
+              <circle cx="10.5" cy="18" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+            <span className="header-btn__label">Settings</span>
+            {hasActiveSettings && <span className="header-btn__dot" aria-hidden="true" />}
+          </button>
 
           <button
             type="button"
@@ -191,28 +199,23 @@ export default function App() {
       </header>
 
       <main className="studio-main">
-        {isMobileSimple ? (
+        {isMobileViewport ? (
           <MobileSimpleDeck />
         ) : (
           <>
             <PhraseStage />
 
-            <div id="controls" className="console-grid" data-view={viewMode}>
+            <div id="controls" className="console-grid">
               <div className="console-col console-col--primary">
                 <StylePicker />
                 <ControlsDeck />
               </div>
-
-              {isStudio && (
-                <div className="console-col console-col--secondary">
-                  <MixerAndCounts />
-                </div>
-              )}
             </div>
           </>
         )}
       </main>
 
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <QuickGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
