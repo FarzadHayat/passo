@@ -1,0 +1,140 @@
+import { useEffect } from 'react'
+import { ControlsDeck } from './components/ControlsDeck'
+import { MixerAndCounts } from './components/MixerAndCounts'
+import { PhraseStage } from './components/PhraseStage'
+import { StylePicker } from './components/StylePicker'
+import { useTrainerStore } from './store/useTrainerStore'
+
+export default function App() {
+  const theme = useTrainerStore((s) => s.theme)
+  const announcement = useTrainerStore((s) => s.announcement)
+  const toggleTheme = useTrainerStore((s) => s.toggleTheme)
+  const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+
+      const target = event.target instanceof HTMLElement ? event.target : null
+      const isFormInput = target?.matches('input, textarea, select, [contenteditable="true"]') ?? false
+      const isInteractiveButton = target?.matches('button, [role="button"], a') ?? false
+
+      if (isFormInput) return
+
+      const store = useTrainerStore.getState()
+
+      if (event.code === 'Space') {
+        if (isInteractiveButton) return
+        event.preventDefault()
+        void store.togglePlay()
+        return
+      }
+
+      if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        store.nudgeBpm(1)
+        return
+      }
+
+      if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        store.nudgeBpm(-1)
+        return
+      }
+
+      const key = event.key.toLowerCase()
+      if (key === 't') {
+        event.preventDefault()
+        store.tapTempo()
+      } else if (key === 'b') {
+        event.preventDefault()
+        store.triggerManual('break')
+      } else if (key === 'd') {
+        event.preventDefault()
+        store.triggerManual('drop')
+      } else if (key === 'h') {
+        event.preventDefault()
+        store.triggerManual('half-time')
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
+
+  return (
+    <div className="app-shell">
+      <a className="skip-link" href="#controls">
+        Skip to controls
+      </a>
+
+      <header className="studio-header">
+        <div className="brand">
+          <svg className="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+            <circle cx="9" cy="14" r="6" fill="var(--boom)" />
+            <circle cx="19.5" cy="10" r="3" fill="var(--chick)" />
+            <circle cx="22" cy="18" r="2.5" fill="var(--chick)" opacity="0.72" />
+          </svg>
+          <h1 className="brand__name">Compasso</h1>
+        </div>
+
+        <div className="header-actions">
+          <button
+            type="button"
+            className="header-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {theme === 'dark' ? (
+              <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path
+                  d="M12 2.75V5.25M12 18.75V21.25M4.75 12H2.75M21.25 12H19.25M6.34 6.34L4.58 4.58M19.42 19.42L17.66 17.66M17.66 6.34L19.42 4.58M4.58 19.42L6.34 17.66"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            ) : (
+              <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+
+          <button type="button" className="header-btn" onClick={resetStyleDefaults}>
+            Reset
+          </button>
+        </div>
+      </header>
+
+      <main className="studio-main">
+        <PhraseStage />
+
+        <div id="controls" className="console-grid">
+          <div className="console-col console-col--primary">
+            <StylePicker />
+            <ControlsDeck />
+          </div>
+
+          <div className="console-col console-col--secondary">
+            <MixerAndCounts />
+          </div>
+        </div>
+      </main>
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+    </div>
+  )
+}
