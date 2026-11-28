@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
-import { HintButton } from './components/HintButton'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
-import { QuickGuideDialog } from './components/QuickGuideDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { StylePicker } from './components/StylePicker'
-import { STAGE_HINTS } from './data/controlHints'
 import { useMediaQuery } from './hooks/useMediaQuery'
 import { useTrainerStore } from './store/useTrainerStore'
 
@@ -14,15 +11,9 @@ export default function App() {
   const theme = useTrainerStore((s) => s.theme)
   const announcement = useTrainerStore((s) => s.announcement)
   const tempoRampEnabled = useTrainerStore((s) => s.tempoRamp.enabled)
-  const hasMutedLayer = useTrainerStore(
-    (s) => s.mix.boom.muted || s.mix.chick.muted || s.mix.bass.muted || s.mix.vibe.muted,
-  )
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
-  const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
-  const [guideOpen, setGuideOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
-  const hasActiveSettings = tempoRampEnabled || hasMutedLayer
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -55,19 +46,9 @@ export default function App() {
         return
       }
 
-      const key = event.key.toLowerCase()
-      if (key === 't') {
+      if (event.key.toLowerCase() === 't') {
         event.preventDefault()
         store.tapTempo()
-      } else if (key === 'b') {
-        event.preventDefault()
-        store.triggerManual('break')
-      } else if (key === 'd') {
-        event.preventDefault()
-        store.triggerManual('drop')
-      } else if (key === 'h') {
-        event.preventDefault()
-        store.triggerManual('half-time')
       }
     }
 
@@ -98,7 +79,7 @@ export default function App() {
           <button
             type="button"
             className="header-btn header-btn--settings"
-            data-active={hasActiveSettings ? 'true' : 'false'}
+            data-active={tempoRampEnabled ? 'true' : 'false'}
             onClick={() => setSettingsOpen(true)}
             aria-label="Open settings"
             aria-haspopup="dialog"
@@ -117,26 +98,7 @@ export default function App() {
               <circle cx="10.5" cy="18" r="2.1" fill="var(--bg)" stroke="currentColor" strokeWidth="1.8" />
             </svg>
             <span className="header-btn__label">Settings</span>
-            {hasActiveSettings && <span className="header-btn__dot" aria-hidden="true" />}
-          </button>
-
-          <button
-            type="button"
-            className="header-btn header-btn--guide"
-            onClick={() => setGuideOpen(true)}
-            aria-label="Open controls guide"
-          >
-            <svg className="header-btn__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <path
-                d="M9.6 9.4a2.5 2.5 0 0 1 4.86.83c0 1.67-2.46 2.1-2.46 3.6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-              <circle cx="12" cy="17" r="1.1" fill="currentColor" />
-            </svg>
+            {tempoRampEnabled && <span className="header-btn__dot" aria-hidden="true" />}
           </button>
 
           <button
@@ -167,34 +129,6 @@ export default function App() {
               </svg>
             )}
           </button>
-
-          <HintButton
-            className="header-btn header-btn--reset"
-            onClick={resetStyleDefaults}
-            aria-label="Reset style defaults"
-            hintTitle={STAGE_HINTS.reset.title}
-            hint={STAGE_HINTS.reset.body}
-          >
-            <svg className="header-btn__icon header-btn__reset-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8.2"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.85"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M3.5 3.5v4.7h4.7"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.85"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="header-btn__reset-label">Reset</span>
-          </HintButton>
         </div>
       </header>
 
@@ -216,7 +150,6 @@ export default function App() {
       </main>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <QuickGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}

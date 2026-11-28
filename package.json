@@ -12,7 +12,6 @@
     "deploy": "pnpm build && npx -y wrangler deploy"
   },
   "dependencies": {
-    "interestfor": "^1.0.14",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"

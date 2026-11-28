@@ -1,14 +1,11 @@
-import { STAGE_HINTS, TRIGGER_HINTS } from '../data/controlHints'
 import {
   PHASE_LABELS,
-  TRIGGER_ITEMS,
   formatTelegraph,
   useStageTelemetry,
 } from '../hooks/useStageTelemetry'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import { DjBeatgrid } from './DjBeatgrid'
-import { HintButton } from './HintButton'
 
 const STEP_ROLE_LABELS: readonly string[] = ['Boom', '·', 'Chick', 'Chick', 'Boom', '·', 'Chick', 'Chick']
 
@@ -22,7 +19,7 @@ export function PhraseStage() {
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
 
-  const { stageRef, live, handleManualTrigger } = useStageTelemetry()
+  const { stageRef, live } = useStageTelemetry()
 
   const style = getStyleById(styleId)
   const telegraph = formatTelegraph(live, isPlaying)
@@ -78,7 +75,7 @@ export function PhraseStage() {
             danceCountInBar={live.danceCountInBar}
             stepCount={stepCount}
             modeLabel={activeMode.label}
-            queuedTrigger={live.queuedTrigger}
+            queuedTrigger={null}
           />
         </div>
 
@@ -176,48 +173,15 @@ export function PhraseStage() {
                 +1
               </button>
 
-              <HintButton
+              <button
+                type="button"
                 className="bpm-util-btn"
                 onClick={tapTempo}
                 aria-label="Tap tempo"
-                hintTitle={STAGE_HINTS.tap.title}
-                hint={STAGE_HINTS.tap.body}
               >
                 Tap
-              </HintButton>
+              </button>
             </div>
-          </div>
-
-          <div className="trigger-pads" role="group" aria-label="Live musicality triggers">
-            {TRIGGER_ITEMS.map(({ kind, label, keyHint }) => {
-              const isQueued = live.queuedTrigger === kind
-              const isLive = isPlaying && live.phase === kind
-              const stateText = isLive ? 'Live now' : isQueued ? 'Armed · next bar' : 'Tap to arm'
-              const hint = TRIGGER_HINTS[kind]
-              return (
-                <HintButton
-                  key={kind}
-                  className="trigger-pad"
-                  onClick={() => handleManualTrigger(kind)}
-                  aria-pressed={isQueued || isLive}
-                  data-kind={kind}
-                  data-state={isQueued ? 'queued' : isLive ? 'active' : 'idle'}
-                  hintTitle={hint.title}
-                  hint={hint.body}
-                >
-                  <span className="trigger-pad__top" aria-hidden="true">
-                    <span className="trigger-pad__led" />
-                    <kbd className="trigger-pad__key">{keyHint}</kbd>
-                  </span>
-                  <span className="trigger-pad__body">
-                    <span className="trigger-pad__label">{label}</span>
-                    <span className="trigger-pad__state" aria-hidden="true">
-                      {stateText}
-                    </span>
-                  </span>
-                </HintButton>
-              )
-            })}
           </div>
         </div>
       </div>

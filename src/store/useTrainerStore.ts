@@ -4,28 +4,16 @@ import { mediaSessionBridge } from '../audio/mediaSession'
 import { TapTempoTracker } from '../audio/tapTempo'
 import { DEFAULT_STYLE_ID, getStyleById, getStylesByFamily } from '../styles/registry'
 import type {
-  BreakStyle,
   CueMode,
   DanceStyleDefinition,
-  LayerId,
   LayerMixState,
-  ManualTriggerKind,
   PhraseFrequency,
   TempoRampConfig,
   TrainerSettings,
 } from '../types/music'
 
 const STORAGE_KEY = 'passo:v1'
-const LAYER_IDS: readonly LayerId[] = ['boom', 'chick', 'bass', 'vibe', 'cue']
 const VALID_FREQUENCIES: readonly PhraseFrequency[] = ['off', '16', '32', 'surprise']
-const VALID_BREAK_STYLES: readonly BreakStyle[] = [
-  'hard-drop',
-  'hesitation',
-  'breath',
-  'hit-and-hold',
-  'half-time',
-  'random',
-]
 const VALID_CUE_MODES: readonly CueMode[] = ['off', 'downbeat', 'full']
 
 export type ThemeMode = 'dark' | 'light'
@@ -44,18 +32,13 @@ export interface TrainerStore extends TrainerSettings {
   stepStyle: (delta: -1 | 1) => void
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
-  setEnergy: (v: number) => void
   setPhraseFrequency: (f: PhraseFrequency) => void
   setCountingMode: (id: string) => void
   setCueMode: (mode: CueMode) => void
-  setLayerLevel: (layer: LayerId, level: number) => void
-  toggleLayerMute: (layer: LayerId) => void
   setTempoRamp: (patch: Partial<TempoRampConfig>) => void
   togglePlay: () => Promise<void>
-  triggerManual: (kind: ManualTriggerKind) => void
   tapTempo: () => void
   toggleTheme: () => void
-  resetStyleDefaults: () => void
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -119,29 +102,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function sanitizeMix(raw: unknown): LayerMixState {
-  const defaults = createDefaultMix()
-  if (!isRecord(raw)) return defaults
-  const next: LayerMixState = { ...defaults }
-  for (const id of LAYER_IDS) {
-    const item = raw[id]
-    if (isRecord(item)) {
-      const level =
-        typeof item.level === 'number' && Number.isFinite(item.level)
-          ? clamp(item.level, 0, 1)
-          : defaults[id].level
-      const muted =
-        id === 'cue'
-          ? false
-          : typeof item.muted === 'boolean'
-            ? item.muted
-            : defaults[id].muted
-      next[id] = { level, muted }
-    }
-  }
-  return next
-}
-
 function loadInitialState(): PersistedState {
   const fallbackStyle = getStyleById(DEFAULT_STYLE_ID)
   const fallback: PersistedState = {
@@ -168,27 +128,11 @@ function loadInitialState(): PersistedState {
         ? Math.round(clamp(rawSettings.bpm, style.tempo.minBpm, style.tempo.maxBpm))
         : defaults.bpm
 
-    const energy =
-      typeof rawSettings.energy === 'number' && Number.isFinite(rawSettings.energy)
-        ? clamp(rawSettings.energy, 0, 1)
-        : defaults.energy
-
-    const bounce =
-      typeof rawSettings.bounce === 'number' && Number.isFinite(rawSettings.bounce)
-        ? clamp(rawSettings.bounce, 0, 1)
-        : defaults.bounce
-
     const phraseFrequency =
       typeof rawSettings.phraseFrequency === 'string' &&
       (VALID_FREQUENCIES as readonly string[]).includes(rawSettings.phraseFrequency)
         ? (rawSettings.phraseFrequency as PhraseFrequency)
         : defaults.phraseFrequency
-
-    const breakStyle =
-      typeof rawSettings.breakStyle === 'string' &&
-      (VALID_BREAK_STYLES as readonly string[]).includes(rawSettings.breakStyle)
-        ? (rawSettings.breakStyle as BreakStyle)
-        : defaults.breakStyle
 
     const countingModeId =
       typeof rawSettings.countingModeId === 'string' &&
@@ -223,18 +167,12 @@ function loadInitialState(): PersistedState {
 
     return {
       settings: {
-        styleId: style.id,
+        ...defaults,
         bpm,
-        showDoubleTime: false,
-        energy,
-        bounce,
         phraseFrequency,
-        breakStyle,
         countingModeId,
         cueMode,
-        mix: sanitizeMix(rawSettings.mix),
         tempoRamp,
-        masterVolume: defaults.masterVolume,
       },
       theme,
     }
@@ -294,12 +232,6 @@ async function releaseWakeLock(): Promise<void> {
 const tapTracker = new TapTempoTracker()
 const initial = loadInitialState()
 applyThemeToDocument(initial.theme)
-
-const MANUAL_LABELS: Record<ManualTriggerKind, string> = {
-  break: 'Break',
-  drop: 'Drop',
-  'half-time': 'Half-time',
-}
 
 export const useTrainerStore = create<TrainerStore>((set, get) => {
   const buildMediaMeta = (state: TrainerStore) => {
@@ -390,11 +322,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       }))
     },
 
-    setEnergy: (v) => {
-      const clamped = clamp(v, 0, 1)
-      commitSettings(() => ({ energy: clamped }))
-    },
-
     setPhraseFrequency: (f) => {
       commitSettings(() => ({
         phraseFrequency: f,
@@ -416,33 +343,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       commitSettings(() => ({
         cueMode: mode,
         announcement: `Count cue ${mode}`,
-      }))
-    },
-
-    setLayerLevel: (layer, level) => {
-      const clamped = clamp(level, 0, 1)
-      commitSettings((state) => ({
-        mix: {
-          ...state.mix,
-          [layer]: {
-            ...state.mix[layer],
-            level: clamped,
-          },
-        },
-      }))
-    },
-
-    toggleLayerMute: (layer) => {
-      const nextMuted = !get().mix[layer].muted
-      commitSettings((state) => ({
-        mix: {
-          ...state.mix,
-          [layer]: {
-            ...state.mix[layer],
-            muted: nextMuted,
-          },
-        },
-        announcement: `${layer} ${nextMuted ? 'muted' : 'unmuted'}`,
       }))
     },
 
@@ -491,17 +391,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       }
     },
 
-    triggerManual: (kind) => {
-      const telemetry = grooveEngine.getTelemetry()
-      if (telemetry.queuedTrigger === kind) {
-        grooveEngine.clearManualTrigger()
-        set({ announcement: `${MANUAL_LABELS[kind]} cancelled` })
-        return
-      }
-      grooveEngine.triggerManual(kind)
-      set({ announcement: `${MANUAL_LABELS[kind]} armed for next bar` })
-    },
-
     tapTempo: () => {
       const tapped = tapTracker.tap()
       if (tapped === null) return
@@ -537,16 +426,6 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
         }),
         false,
       )
-    },
-
-    resetStyleDefaults: () => {
-      const style = getStyleById(get().styleId)
-      const defaults = buildStyleDefaults(style)
-      tapTracker.reset()
-      commitSettings(() => ({
-        ...defaults,
-        announcement: `Reset ${style.name} defaults`,
-      }))
     },
   }
 })

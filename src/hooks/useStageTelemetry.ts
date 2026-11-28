@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { grooveEngine } from '../audio/GrooveEngine'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
-import type { ManualTriggerKind, PlaybackTelemetry, SectionPhase } from '../types/music'
+import type { PlaybackTelemetry, SectionPhase } from '../types/music'
 
 export interface DiscreteStageState {
   stepInBar: number
@@ -13,7 +13,6 @@ export interface DiscreteStageState {
   stepKind: 'boom' | 'chick' | 'rest'
   phase: SectionPhase
   countsUntilEvent: number | null
-  queuedTrigger: ManualTriggerKind | null
 }
 
 export const PHASE_LABELS: Record<SectionPhase, string> = {
@@ -25,18 +24,7 @@ export const PHASE_LABELS: Record<SectionPhase, string> = {
   'half-time': 'Half-Time',
 }
 
-export const TRIGGER_ITEMS: readonly { kind: ManualTriggerKind; label: string; keyHint: string }[] = [
-  { kind: 'break', label: 'Break', keyHint: 'B' },
-  { kind: 'drop', label: 'Drop', keyHint: 'D' },
-  { kind: 'half-time', label: 'Half-Time', keyHint: 'H' },
-]
-
 export function formatTelegraph(state: DiscreteStageState, isPlaying: boolean): string | null {
-  if (state.queuedTrigger) {
-    if (state.queuedTrigger === 'half-time') return 'Armed: Half-Time'
-    if (state.queuedTrigger === 'drop') return 'Armed: Drop'
-    return 'Armed: Break'
-  }
   if (!isPlaying) return null
   if (state.phase === 'break') return 'Break'
   if (state.phase === 'drop') return 'Drop'
@@ -66,7 +54,6 @@ function buildIdleState(
     stepKind: 'boom',
     phase: 'groove',
     countsUntilEvent: null,
-    queuedTrigger: null,
   }
 }
 
@@ -79,8 +66,7 @@ function hasDiscreteChange(a: DiscreteStageState, b: PlaybackTelemetry): boolean
     a.activeLabel !== b.activeLabel ||
     a.stepKind !== b.stepKind ||
     a.phase !== b.phase ||
-    a.countsUntilEvent !== b.countsUntilEvent ||
-    a.queuedTrigger !== b.queuedTrigger
+    a.countsUntilEvent !== b.countsUntilEvent
   )
 }
 
@@ -89,7 +75,6 @@ export function useStageTelemetry() {
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
-  const triggerManual = useTrainerStore((s) => s.triggerManual)
 
   const stageRef = useRef<HTMLElement | null>(null)
   const discreteRef = useRef<DiscreteStageState>(
@@ -130,7 +115,6 @@ export function useStageTelemetry() {
           stepKind: telemetry.stepKind,
           phase: telemetry.phase,
           countsUntilEvent: telemetry.countsUntilEvent,
-          queuedTrigger: telemetry.queuedTrigger,
         }
         discreteRef.current = next
         setLive(next)
@@ -145,18 +129,8 @@ export function useStageTelemetry() {
     }
   }, [isPlaying, styleId, countingModeId, phraseFrequency])
 
-  const handleManualTrigger = (kind: ManualTriggerKind) => {
-    triggerManual(kind)
-    const nextQueued = grooveEngine.getTelemetry().queuedTrigger
-    if (discreteRef.current.queuedTrigger !== nextQueued) {
-      discreteRef.current = { ...discreteRef.current, queuedTrigger: nextQueued }
-      setLive(discreteRef.current)
-    }
-  }
-
   return {
     stageRef,
     live,
-    handleManualTrigger,
   }
 }

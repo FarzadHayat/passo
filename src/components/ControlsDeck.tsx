@@ -1,8 +1,6 @@
-import { FREQUENCY_HINTS } from '../data/controlHints'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
-import { HintButton } from './HintButton'
 import { RangeSlider } from './RangeSlider'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -12,31 +10,21 @@ const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaL
   { value: 'surprise', label: 'Surprise', ariaLabel: 'Surprise phrase events' },
 ]
 
-function getEnergyLabel(percent: number): string {
-  if (percent < 25) return 'Chill'
-  if (percent < 55) return 'Groovy'
-  if (percent < 82) return 'Club'
-  return 'Peak'
-}
-
 export function ControlsDeck() {
   const styleId = useTrainerStore((s) => s.styleId)
   const bpm = useTrainerStore((s) => s.bpm)
-  const energy = useTrainerStore((s) => s.energy)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
 
   const setBpm = useTrainerStore((s) => s.setBpm)
-  const setEnergy = useTrainerStore((s) => s.setEnergy)
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
 
   const style = getStyleById(styleId)
-  const energyPct = Math.round(energy * 100)
 
   return (
     <section className="panel deck-panel" aria-labelledby="controls-heading">
       <div className="panel__head">
         <h2 id="controls-heading" className="panel__title">
-          Feel &amp; Phrasing
+          Tempo &amp; Phrasing
         </h2>
       </div>
 
@@ -55,40 +43,23 @@ export function ControlsDeck() {
           />
         </div>
 
-        <div className="feel-sliders feel-sliders--single">
-          <RangeSlider
-            label="Energy"
-            value={energyPct}
-            min={0}
-            max={100}
-            step={1}
-            valueText={`${energyPct}% ${getEnergyLabel(energyPct)}`}
-            accent="chick"
-            onChange={(val) => setEnergy(val / 100)}
-          />
-        </div>
-
         <div className="control-group">
           <span className="control-group__label" id="phrase-freq-label">
             Phrase events
           </span>
           <div className="segmented-row" role="group" aria-labelledby="phrase-freq-label">
-            {FREQUENCY_OPTIONS.map((option) => {
-              const hint = FREQUENCY_HINTS[option.value]
-              return (
-                <HintButton
-                  key={option.value}
-                  className="seg-btn"
-                  aria-label={option.ariaLabel}
-                  aria-pressed={phraseFrequency === option.value}
-                  onClick={() => setPhraseFrequency(option.value)}
-                  hintTitle={hint.title}
-                  hint={hint.body}
-                >
-                  {option.label}
-                </HintButton>
-              )
-            })}
+            {FREQUENCY_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="seg-btn"
+                aria-label={option.ariaLabel}
+                aria-pressed={phraseFrequency === option.value}
+                onClick={() => setPhraseFrequency(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

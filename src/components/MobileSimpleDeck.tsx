@@ -1,8 +1,6 @@
 import { useState } from 'react'
-import { FREQUENCY_HINTS, STAGE_HINTS, TRIGGER_HINTS } from '../data/controlHints'
 import {
   PHASE_LABELS,
-  TRIGGER_ITEMS,
   formatTelegraph,
   useStageTelemetry,
 } from '../hooks/useStageTelemetry'
@@ -11,7 +9,6 @@ import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
-import { HintButton } from './HintButton'
 import { StyleSheetDialog } from './StyleSheetDialog'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -21,17 +18,9 @@ const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaL
   { value: 'surprise', label: 'Surprise', ariaLabel: 'Surprise phrase events' },
 ]
 
-function getEnergyLabel(percent: number): string {
-  if (percent < 25) return 'Chill'
-  if (percent < 55) return 'Groovy'
-  if (percent < 82) return 'Club'
-  return 'Peak'
-}
-
 export function MobileSimpleDeck() {
   const styleId = useTrainerStore((s) => s.styleId)
   const bpm = useTrainerStore((s) => s.bpm)
-  const energy = useTrainerStore((s) => s.energy)
   const countingModeId = useTrainerStore((s) => s.countingModeId)
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
@@ -39,18 +28,15 @@ export function MobileSimpleDeck() {
   const stepStyle = useTrainerStore((s) => s.stepStyle)
   const setBpm = useTrainerStore((s) => s.setBpm)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
-  const setEnergy = useTrainerStore((s) => s.setEnergy)
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
   const togglePlay = useTrainerStore((s) => s.togglePlay)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
 
   const [styleSheetOpen, setStyleSheetOpen] = useState(false)
-  const { stageRef, live, handleManualTrigger } = useStageTelemetry()
+  const { stageRef, live } = useStageTelemetry()
 
   const style = getStyleById(styleId)
   const telegraph = formatTelegraph(live, isPlaying)
-  const energyPct = Math.round(energy * 100)
-  const energyWord = getEnergyLabel(energyPct)
   const isEventPhase =
     live.phase === 'build' ||
     live.phase === 'break' ||
@@ -140,7 +126,7 @@ export function MobileSimpleDeck() {
             danceCountInBar={live.danceCountInBar}
             stepCount={stepCount}
             modeLabel={activeMode.label}
-            queuedTrigger={live.queuedTrigger}
+            queuedTrigger={null}
             compact
           />
 
@@ -226,19 +212,6 @@ export function MobileSimpleDeck() {
           </button>
         </div>
 
-        <BarFader
-          label="Energy"
-          value={energyPct}
-          min={0}
-          max={100}
-          step={1}
-          valueDisplay={`${energyPct}%`}
-          valueUnit={energyWord}
-          valueText={`${energyPct}% ${energyWord}`}
-          accent="chick"
-          onChange={(val) => setEnergy(val / 100)}
-        />
-
         <div className="mobile-events-row">
           <span className="mobile-events-row__label" id="mobile-phrase-freq-label">
             Phrasing
@@ -248,46 +221,19 @@ export function MobileSimpleDeck() {
             role="group"
             aria-labelledby="mobile-phrase-freq-label"
           >
-            {FREQUENCY_OPTIONS.map((option) => {
-              const hint = FREQUENCY_HINTS[option.value]
-              return (
-                <HintButton
-                  key={option.value}
-                  className="mobile-seg-btn"
-                  aria-label={option.ariaLabel}
-                  aria-pressed={phraseFrequency === option.value}
-                  onClick={() => setPhraseFrequency(option.value)}
-                  hintTitle={hint.title}
-                  hint={hint.body}
-                >
-                  {option.label}
-                </HintButton>
-              )
-            })}
-          </div>
-        </div>
-
-        <div className="mobile-pads" role="group" aria-label="Live musicality triggers">
-          {TRIGGER_ITEMS.map(({ kind, label }) => {
-            const isQueued = live.queuedTrigger === kind
-            const isLive = isPlaying && live.phase === kind
-            const hint = TRIGGER_HINTS[kind]
-            return (
-              <HintButton
-                key={kind}
-                className="mobile-pad"
-                onClick={() => handleManualTrigger(kind)}
-                aria-pressed={isQueued || isLive}
-                data-kind={kind}
-                data-state={isQueued ? 'queued' : isLive ? 'active' : 'idle'}
-                hintTitle={hint.title}
-                hint={hint.body}
+            {FREQUENCY_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className="mobile-seg-btn"
+                aria-label={option.ariaLabel}
+                aria-pressed={phraseFrequency === option.value}
+                onClick={() => setPhraseFrequency(option.value)}
               >
-                <span className="mobile-pad__led" aria-hidden="true" />
-                <span>{label}</span>
-              </HintButton>
-            )
-          })}
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="mobile-dock">
@@ -312,15 +258,14 @@ export function MobileSimpleDeck() {
             <span>{isPlaying ? 'Stop' : 'Play'}</span>
           </button>
 
-          <HintButton
+          <button
+            type="button"
             className="mobile-tap"
             onClick={tapTempo}
             aria-label="Tap tempo"
-            hintTitle={STAGE_HINTS.tap.title}
-            hint={STAGE_HINTS.tap.body}
           >
             Tap
-          </HintButton>
+          </button>
         </div>
       </div>
 
