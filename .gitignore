@@ -5,3 +5,4 @@ dist
 *.tsbuildinfo
 .wrangler
 .playwright-mcp/
+demo-video/
