@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { grooveEngine } from '../audio/GrooveEngine'
+import { CUE_HINTS, STAGE_HINTS } from '../data/controlHints'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { CueMode, LayerId, PatternGrid, SectionPhase } from '../types/music'
+import { HintButton } from './HintButton'
 import { RangeSlider } from './RangeSlider'
 
 const CUE_OPTIONS: readonly { value: CueMode; label: string }[] = [
@@ -130,14 +132,15 @@ export function MixerAndCounts() {
           Counts &amp; Mix
         </h2>
 
-        <button
-          type="button"
+        <HintButton
           className="ghost-btn"
           aria-expanded={showStepGrid}
           onClick={toggleStepGrid}
+          hintTitle={STAGE_HINTS.patternGrid.title}
+          hint={STAGE_HINTS.patternGrid.body}
         >
           {showStepGrid ? 'Hide pattern' : 'Show pattern'}
-        </button>
+        </HintButton>
       </div>
 
       <div className="mixer-stack">
@@ -215,17 +218,21 @@ export function MixerAndCounts() {
             Count cue
           </span>
           <div className="segmented-row" role="group" aria-labelledby="cue-mode-label">
-            {CUE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="seg-btn"
-                aria-pressed={cueMode === option.value}
-                onClick={() => setCueMode(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+            {CUE_OPTIONS.map((option) => {
+              const hint = CUE_HINTS[option.value]
+              return (
+                <HintButton
+                  key={option.value}
+                  className="seg-btn"
+                  aria-pressed={cueMode === option.value}
+                  onClick={() => setCueMode(option.value)}
+                  hintTitle={hint.title}
+                  hint={hint.body}
+                >
+                  {option.label}
+                </HintButton>
+              )
+            })}
           </div>
         </div>
 
@@ -243,26 +250,28 @@ export function MixerAndCounts() {
                 data-muted={channel.muted ? 'true' : 'false'}
               >
                 <div className="mixer-channel__actions">
-                  <button
-                    type="button"
+                  <HintButton
                     className="channel-btn"
                     aria-pressed={channel.muted}
                     aria-label={channel.muted ? `Unmute ${label}` : `Mute ${label}`}
                     data-kind="mute"
                     onClick={() => toggleLayerMute(id)}
+                    hintTitle={STAGE_HINTS.mute.title}
+                    hint={STAGE_HINTS.mute.body}
                   >
                     M
-                  </button>
-                  <button
-                    type="button"
+                  </HintButton>
+                  <HintButton
                     className="channel-btn"
                     aria-pressed={isSolo}
                     aria-label={isSolo ? `Unsolo ${label}` : `Solo ${label}`}
                     data-kind="solo"
                     onClick={() => soloLayer(id)}
+                    hintTitle={STAGE_HINTS.solo.title}
+                    hint={STAGE_HINTS.solo.body}
                   >
                     S
-                  </button>
+                  </HintButton>
                 </div>
 
                 <div className="mixer-channel__slider">

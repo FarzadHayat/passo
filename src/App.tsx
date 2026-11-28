@@ -1,8 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
+import { HintButton } from './components/HintButton'
 import { MixerAndCounts } from './components/MixerAndCounts'
 import { PhraseStage } from './components/PhraseStage'
+import { QuickGuideDialog } from './components/QuickGuideDialog'
 import { StylePicker } from './components/StylePicker'
+import { STAGE_HINTS } from './data/controlHints'
 import { useTrainerStore } from './store/useTrainerStore'
 
 export default function App() {
@@ -10,6 +13,7 @@ export default function App() {
   const announcement = useTrainerStore((s) => s.announcement)
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
   const resetStyleDefaults = useTrainerStore((s) => s.resetStyleDefaults)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -83,6 +87,15 @@ export default function App() {
         <div className="header-actions">
           <button
             type="button"
+            className="header-btn header-btn--guide"
+            onClick={() => setGuideOpen(true)}
+            aria-label="Open controls guide"
+          >
+            <span aria-hidden="true">?</span>
+          </button>
+
+          <button
+            type="button"
             className="header-btn"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
@@ -111,9 +124,14 @@ export default function App() {
             <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
 
-          <button type="button" className="header-btn" onClick={resetStyleDefaults}>
+          <HintButton
+            className="header-btn"
+            onClick={resetStyleDefaults}
+            hintTitle={STAGE_HINTS.reset.title}
+            hint={STAGE_HINTS.reset.body}
+          >
             Reset
-          </button>
+          </HintButton>
         </div>
       </header>
 
@@ -131,6 +149,8 @@ export default function App() {
           </div>
         </div>
       </main>
+
+      <QuickGuideDialog open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}

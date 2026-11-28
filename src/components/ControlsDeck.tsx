@@ -1,6 +1,8 @@
+import { BREAK_STYLE_HINTS, FREQUENCY_HINTS, STAGE_HINTS } from '../data/controlHints'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { BreakStyle, PhraseFrequency } from '../types/music'
+import { HintButton } from './HintButton'
 import { RangeSlider } from './RangeSlider'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -81,15 +83,16 @@ export function ControlsDeck() {
           />
 
           <div className="ramp-bar">
-            <button
-              type="button"
+            <HintButton
               className="pill-toggle"
               aria-pressed={tempoRamp.enabled}
               onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
+              hintTitle={STAGE_HINTS.tempoRamp.title}
+              hint={STAGE_HINTS.tempoRamp.body}
             >
               <span className="pill-toggle__dot" aria-hidden="true" />
               <span>Tempo ramp</span>
-            </button>
+            </HintButton>
 
             {tempoRamp.enabled && (
               <div className="ramp-controls">
@@ -161,18 +164,22 @@ export function ControlsDeck() {
             Phrase events
           </span>
           <div className="segmented-row" role="group" aria-labelledby="phrase-freq-label">
-            {FREQUENCY_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="seg-btn"
-                aria-label={option.ariaLabel}
-                aria-pressed={phraseFrequency === option.value}
-                onClick={() => setPhraseFrequency(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+            {FREQUENCY_OPTIONS.map((option) => {
+              const hint = FREQUENCY_HINTS[option.value]
+              return (
+                <HintButton
+                  key={option.value}
+                  className="seg-btn"
+                  aria-label={option.ariaLabel}
+                  aria-pressed={phraseFrequency === option.value}
+                  onClick={() => setPhraseFrequency(option.value)}
+                  hintTitle={hint.title}
+                  hint={hint.body}
+                >
+                  {option.label}
+                </HintButton>
+              )
+            })}
           </div>
         </div>
 
@@ -181,17 +188,21 @@ export function ControlsDeck() {
             Break style
           </span>
           <div className="pill-grid" role="group" aria-labelledby="break-style-label">
-            {BREAK_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="pill-btn"
-                aria-pressed={breakStyle === option.value}
-                onClick={() => setBreakStyle(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+            {BREAK_OPTIONS.map((option) => {
+              const hint = BREAK_STYLE_HINTS[option.value]
+              return (
+                <HintButton
+                  key={option.value}
+                  className="pill-btn"
+                  aria-pressed={breakStyle === option.value}
+                  onClick={() => setBreakStyle(option.value)}
+                  hintTitle={hint.title}
+                  hint={hint.body}
+                >
+                  {option.label}
+                </HintButton>
+              )
+            })}
           </div>
         </div>
       </div>

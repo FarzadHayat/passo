@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { grooveEngine } from '../audio/GrooveEngine'
+import { STAGE_HINTS, TRIGGER_HINTS } from '../data/controlHints'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { ManualTriggerKind, PlaybackTelemetry, SectionPhase } from '../types/music'
+import { HintButton } from './HintButton'
 
 interface DiscreteStageState {
   stepInBar: number
@@ -317,44 +319,48 @@ export function PhraseStage() {
               +1
             </button>
 
-            <button
-              type="button"
+            <HintButton
               className="bpm-util-btn"
               onClick={() => setShowDoubleTime(!showDoubleTime)}
               aria-pressed={showDoubleTime}
               aria-label="Toggle double-time BPM display"
+              hintTitle={STAGE_HINTS.doubleTime.title}
+              hint={STAGE_HINTS.doubleTime.body}
             >
               x2
-            </button>
+            </HintButton>
 
-            <button
-              type="button"
+            <HintButton
               className="bpm-util-btn"
               onClick={tapTempo}
               aria-label="Tap tempo"
+              hintTitle={STAGE_HINTS.tap.title}
+              hint={STAGE_HINTS.tap.body}
             >
               Tap
-            </button>
+            </HintButton>
           </div>
 
           <div className="trigger-pads" role="group" aria-label="Live musicality triggers">
             {TRIGGER_ITEMS.map(({ kind, label, keyHint }) => {
               const isQueued = live.queuedTrigger === kind
               const isLive = isPlaying && live.phase === kind
+              const hint = TRIGGER_HINTS[kind]
               return (
-                <button
+                <HintButton
                   key={kind}
-                  type="button"
                   className="trigger-pad"
                   onClick={() => handleManualTrigger(kind)}
                   aria-pressed={isQueued || isLive}
                   data-state={isQueued ? 'queued' : isLive ? 'active' : 'idle'}
+                  hintTitle={hint.title}
+                  hint={hint.body}
                 >
                   <span className="trigger-pad__label">{label}</span>
                   <kbd className="trigger-pad__key" aria-hidden="true">
                     {keyHint}
                   </kbd>
-                </button>
+                </HintButton>
               )
             })}
           </div>
