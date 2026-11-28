@@ -365,12 +365,18 @@ ff('-i', joinedMp4, ...loopImg(outroPng, OUTRO_SECONDS), '-filter_complex', [
   '-map', '[v]', '-c:v', 'libx264', ...enc(true), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', videoMp4)
 
 // Laser: a low hum that swells while the beam charges (pitch rises gently, phase integrated so it
-// never "pews"), then a deep hit with a short crackle as it strikes, and a fading shimmer.
+// never "pews"), then a lightning zap as it strikes, and a fading shimmer.
 const chargeT = LASER_IMPACT - 0.32
 const laserCharge = `st(0,min(t/${chargeT},1));st(1,2*PI*(48*t+30*t*t/(2*${chargeT})));` +
   `(sin(ld(1))*0.5+sin(2*ld(1))*0.22+sin(3*ld(1))*0.08)*ld(0)*ld(0)*if(lt(t,${LASER_IMPACT}),1,exp(-(t-${LASER_IMPACT})*9))*(1+0.15*sin(2*PI*7*t))` +
   `+(random(5)*2-1)*0.05*ld(0)*ld(0)*ld(0)*if(lt(t,${LASER_IMPACT}),1,0)`
-const laserHit = 'st(0,2*PI*(36*t+34*(1-exp(-5*t))/5));sin(ld(0))*exp(-t*2.6)*0.95*(1-exp(-t*300))+sin(2*ld(0))*exp(-t*3.5)*0.3+(random(1)*2-1)*exp(-t*16)*0.45'
+// The strike: a sharp electric crack, a buzzing zap, sparse crackles, and a low thunder rumble.
+// random(n) keeps its seed in variable n, so each noise source has its own slot.
+const laserHit = 'st(0,2*PI*(38*t+20*(1-exp(-4*t))/4));' +
+  '(random(1)*2-1)*exp(-t*30)*0.85' +
+  '+if(gt(sin(2*PI*90*t),0),1,-1)*(0.55+0.45*random(2))*exp(-t*9)*0.22' +
+  '+gt(random(3),0.985)*(random(4)*2-1)*exp(-t*3.5)*1.1' +
+  '+sin(ld(0))*exp(-t*2.2)*0.7*(1-exp(-t*200))'
 const laserHum = 'sin(2*PI*110*t)*0.08*exp(-t*1.1)*(1+0.3*sin(2*PI*1.35*t))+sin(2*PI*165*t)*0.04*exp(-t*1.4)'
 const hitMs = Math.round(LASER_IMPACT * 1000)
 const tapInputs = taps.flatMap(() => ['-f', 'lavfi', '-t', '0.15', '-i', 'aevalsrc=sin(2*PI*200*t)*exp(-t*55)*0.6+sin(2*PI*100*t)*exp(-t*40)*0.35:s=48000'])
@@ -384,7 +390,7 @@ ff('-i', appWav,
   ...tapInputs, '-filter_complex', [
     `[0:a]aformat=channel_layouts=stereo,adelay=${appMs}|${appMs},atrim=0:${totalSeconds.toFixed(3)},afade=t=out:st=${(mainSeconds - 0.2).toFixed(2)}:d=${(totalSeconds - mainSeconds + 0.2).toFixed(2)}[app]`,
     '[1:a]aformat=channel_layouts=stereo,lowpass=f=900,volume=0.8[charge]',
-    `[2:a]aformat=channel_layouts=stereo,lowpass=f=1800,volume=0.9,adelay=${hitMs}|${hitMs}[hit]`,
+    `[2:a]aformat=channel_layouts=stereo,lowpass=f=9000,volume=0.9,adelay=${hitMs}|${hitMs}[hit]`,
     `[3:a]aformat=channel_layouts=stereo,volume=0.9,adelay=${hitMs}|${hitMs}[hum]`,
     ...tapGraph,
     `[app][charge][hit][hum]${taps.map((_, i) => `[t${i}]`).join('')}amix=inputs=${taps.length + 4}:normalize=0:duration=first,alimiter=limit=0.95[a]`].join(';'),
