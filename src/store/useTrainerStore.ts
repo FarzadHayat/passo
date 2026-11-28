@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { grooveEngine } from '../audio/GrooveEngine'
+import { mediaSessionBridge } from '../audio/mediaSession'
 import { TapTempoTracker } from '../audio/tapTempo'
-import { DEFAULT_STYLE_ID, getStyleById } from '../styles/registry'
+import { DEFAULT_STYLE_ID, getStyleById, getStylesByFamily } from '../styles/registry'
 import type {
   BreakStyle,
   CueMode,
@@ -45,6 +46,7 @@ export interface TrainerStore extends TrainerSettings {
   announcement: string
 
   selectStyle: (styleId: string) => void
+  stepStyle: (delta: -1 | 1) => void
   setBpm: (bpm: number) => void
   nudgeBpm: (delta: number) => void
   setEnergy: (v: number) => void
@@ -317,6 +319,15 @@ const MANUAL_LABELS: Record<ManualTriggerKind, string> = {
 }
 
 export const useTrainerStore = create<TrainerStore>((set, get) => {
+  const buildMediaMeta = (state: TrainerStore) => {
+    const style = getStyleById(state.styleId)
+    return {
+      title: style.name,
+      artist: `${state.bpm} BPM`,
+      album: 'Passo',
+    }
+  }
+
   const commitSettings = (
     updater: (state: TrainerStore) => Partial<TrainerStore>,
     syncAudio = true,
@@ -325,6 +336,9 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
     const next = get()
     if (syncAudio) {
       grooveEngine.updateSettings(extractTrainerSettings(next))
+      if (next.isPlaying) {
+        mediaSessionBridge.updateMetadata(buildMediaMeta(next))
+      }
     }
     persistState(next)
   }
@@ -353,6 +367,18 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
         },
         announcement: `${style.name}, ${style.tempo.defaultBpm} BPM`,
       }))
+    },
+
+    stepStyle: (delta) => {
+      const current = getStyleById(get().styleId)
+      const familyStyles = getStylesByFamily(current.family)
+      if (familyStyles.length <= 1) return
+      const idx = familyStyles.findIndex((s) => s.id === current.id)
+      const nextIdx = (idx + delta + familyStyles.length) % familyStyles.length
+      const next = familyStyles[nextIdx]
+      if (next) {
+        get().selectStyle(next.id)
+      }
     },
 
     setBpm: (bpm) => {
@@ -475,6 +501,7 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       const state = get()
       if (state.isPlaying) {
         grooveEngine.stop()
+        mediaSessionBridge.deactivate(buildMediaMeta(state))
         void releaseWakeLock()
         set({ isPlaying: false, announcement: 'Stopped' })
         return
@@ -483,7 +510,8 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       const settings = extractTrainerSettings(state)
       const style = getStyleById(state.styleId)
       try {
-        await grooveEngine.start(settings)
+        grooveEngine.start(settings)
+        mediaSessionBridge.activate(buildMediaMeta(state))
         void acquireWakeLock()
         set({
           isPlaying: true,
@@ -585,7 +613,33 @@ grooveEngine.setOnBpmRamp((rampedBpm) => {
     bpm: clamped,
     announcement: `Tempo ramped to ${clamped} BPM`,
   })
+  if (state.isPlaying) {
+    mediaSessionBridge.updateMetadata({
+      title: style.name,
+      artist: `${clamped} BPM`,
+      album: 'Passo',
+    })
+  }
   persistState(useTrainerStore.getState())
+})
+
+mediaSessionBridge.setHandlers({
+  onPlay: () => {
+    if (!useTrainerStore.getState().isPlaying) {
+      void useTrainerStore.getState().togglePlay()
+    }
+  },
+  onPause: () => {
+    if (useTrainerStore.getState().isPlaying) {
+      void useTrainerStore.getState().togglePlay()
+    }
+  },
+  onPreviousTrack: () => {
+    useTrainerStore.getState().stepStyle(-1)
+  },
+  onNextTrack: () => {
+    useTrainerStore.getState().stepStyle(1)
+  },
 })
 
 if (typeof document !== 'undefined') {
