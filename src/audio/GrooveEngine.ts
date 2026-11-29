@@ -8,7 +8,7 @@ import type {
   PlaybackTelemetry,
   TrainerSettings,
 } from '../types/music'
-import { createPlaybackContext, heardLatency } from './audioContext'
+import { createPlaybackContext, heardTime } from './audioContext'
 import { startBackgroundTimer, type BackgroundTimer } from './backgroundTimer'
 import { PhraseEngine } from './phraseEngine'
 import { SynthEngine } from './synthVoices'
@@ -238,7 +238,7 @@ export class GrooveEngine {
     }
 
     // What the dancer hears now, not what the audio clock has reached.
-    const now = this.ctx.currentTime - heardLatency(this.ctx)
+    const now = heardTime(this.ctx)
     while (
       this.telemetryQueue.length > 0 &&
       this.telemetryQueue[0].time <= now

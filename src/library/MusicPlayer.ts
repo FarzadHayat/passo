@@ -138,6 +138,7 @@ export class MusicPlayer {
   private history: string[] = []
   private forcedMixAt: number | null = null
   private lastTelemetry: PlaybackTelemetry = IDLE_TELEMETRY
+  private songClock: { el: HTMLAudioElement; raw: number; at: number } | null = null
   private getTracks: () => readonly LibraryTrack[] = () => []
   private onTrackChange: ((now: NowPlaying | null) => void) | null = null
   private onEmpty: (() => void) | null = null
@@ -288,7 +289,7 @@ export class MusicPlayer {
     const a = deck.track.analysis
     // The song position the dancer hears, which trails the decoder by the output latency.
     const lag = this.ctx ? heardLatency(this.ctx) * deck.el.playbackRate : 0
-    const time = Math.max(0, deck.el.currentTime - lag)
+    const time = Math.max(0, this.smoothSongTime(deck) - lag)
     const pos = countPosition(a, time)
     const style = getStyleById(this.options.styleId)
     const mode =
@@ -315,6 +316,23 @@ export class MusicPlayer {
       stepProgress: pos.stepProgress,
     }
     return this.lastTelemetry
+  }
+
+  /**
+   * The song's currentTime only moves once per audio buffer, so the waveform stepped
+   * instead of gliding. Carry the last reading forward by the time since it changed.
+   */
+  private smoothSongTime(deck: Deck): number {
+    const raw = deck.el.currentTime
+    const now = performance.now()
+    const clock = this.songClock
+    if (!clock || clock.el !== deck.el || clock.raw !== raw) {
+      this.songClock = { el: deck.el, raw, at: now }
+      return raw
+    }
+    // Capped so a stalled decoder never runs the visuals far ahead.
+    const sinceSec = Math.min(0.25, (now - clock.at) / 1000)
+    return raw + sinceSec * deck.el.playbackRate
   }
 
   private ensureContext(): AudioContext {
