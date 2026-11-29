@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { ANALYSIS_VERSION } from './analysis/analyzeTrack'
 import * as db from './db'
+import { findDuplicate } from './duplicates'
 import { crateFromPath } from './musicFilter'
 import { isAudioFile, parseTrackName } from './trackName'
 import type { LibraryTrack, TrackAnalysis } from './types'
@@ -138,7 +139,10 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
     },
 
     addFiles: async (files) => {
-      const existing = new Set(get().tracks.map((t) => `${t.fileName}:${t.sizeBytes}`))
+      const remember = (track: LibraryTrack) => {
+        replace(track)
+        void db.saveTrack(track).catch(() => undefined)
+      }
       const audio = files.filter(isAudioFile)
       const added: LibraryTrack[] = []
       let order = Date.now()
@@ -147,9 +151,14 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
       for (const [index, file] of audio.entries()) {
         if (stopRequested) break
         set({ importing: { done: index, total: audio.length } })
-        const key = `${file.name}:${file.size}`
-        if (existing.has(key)) continue
-        existing.add(key)
+        let contentHash: string | null = null
+        try {
+          const found = await findDuplicate(file, get().tracks, db.loadAudio, remember)
+          if (found.duplicate) continue
+          contentHash = found.hash
+        } catch {
+          // Could not read a file to compare: add it rather than lose it.
+        }
         const { artist, title } = parseTrackName(file.name)
         const track: LibraryTrack = {
           id: crypto.randomUUID(),
@@ -157,6 +166,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
           artist,
           fileName: file.name,
           sizeBytes: file.size,
+          ...(contentHash ? { contentHash } : {}),
           addedAt: order++,
           analysis: null,
           crate: crateFromPath(file.webkitRelativePath),

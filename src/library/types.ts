@@ -51,6 +51,8 @@ export interface LibraryTrack {
   artist: string
   fileName: string
   sizeBytes: number
+  /** SHA-256 of the audio, worked out only when another file has the same size. */
+  contentHash?: string
   addedAt: number
   analysis: TrackAnalysis | null
   /** The dancer's own group for this song (starts as its folder name). */
