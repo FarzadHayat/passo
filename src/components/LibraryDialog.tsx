@@ -137,12 +137,6 @@ export function LibraryDialog() {
       </div>
 
       {sorted.length > 0 && (
-        <>
-        <datalist id="library-crates">
-          {crates.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
         <ul className="library-list">
           {sorted.map((track) => {
             const label = track.artist ? `${track.title}, ${track.artist}` : track.title
@@ -159,17 +153,11 @@ export function LibraryDialog() {
                       ? `${Math.round(track.analysis.bpm)} · ${ENERGY_LABELS[energyBand(track.analysis, bands)]}`
                       : '…'}
                 </span>
-                <input
-                  key={track.crate ?? ''}
-                  className="library-row__style"
-                  list="library-crates"
-                  placeholder="Crate"
-                  aria-label={`Crate for ${label}`}
-                  defaultValue={track.crate ?? ''}
-                  onBlur={(e) => void setCrate(track.id, e.currentTarget.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur()
-                  }}
+                <CrateField
+                  label={`Crate for ${label}`}
+                  value={track.crate ?? null}
+                  crates={crates}
+                  onChange={(crate) => void setCrate(track.id, crate)}
                 />
                 <button
                   type="button"
@@ -185,7 +173,6 @@ export function LibraryDialog() {
             )
           })}
         </ul>
-        </>
       )}
 
       {tracks.length > 0 && !importing && (
@@ -215,5 +202,67 @@ export function LibraryDialog() {
         </div>
       )}
     </dialog>
+  )
+}
+
+const NEW_CRATE = '\u0000new'
+
+/** Pick an existing crate, none, or type a new one in place. */
+function CrateField({
+  label,
+  value,
+  crates,
+  onChange,
+}: {
+  label: string
+  value: string | null
+  crates: readonly string[]
+  onChange: (crate: string | null) => void
+}) {
+  const [typing, setTyping] = useState(false)
+
+  if (typing) {
+    const finish = (input: HTMLInputElement, save: boolean) => {
+      setTyping(false)
+      if (save && input.value.trim()) onChange(input.value)
+    }
+    return (
+      <input
+        className="library-row__style"
+        placeholder="New crate name"
+        aria-label={`New ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
+        autoFocus
+        onBlur={(e) => finish(e.currentTarget, true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') finish(e.currentTarget, true)
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            e.stopPropagation()
+            finish(e.currentTarget, false)
+          }
+        }}
+      />
+    )
+  }
+
+  return (
+    <select
+      className="library-row__style"
+      aria-label={label}
+      value={value ?? ''}
+      onChange={(e) => {
+        const next = e.currentTarget.value
+        if (next === NEW_CRATE) setTyping(true)
+        else onChange(next || null)
+      }}
+    >
+      <option value="">No crate</option>
+      {crates.map((name) => (
+        <option key={name} value={name}>
+          {name}
+        </option>
+      ))}
+      <option value={NEW_CRATE}>New crate…</option>
+    </select>
   )
 }
