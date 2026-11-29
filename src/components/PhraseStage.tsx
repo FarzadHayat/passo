@@ -7,6 +7,7 @@ import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import { DjBeatgrid } from './DjBeatgrid'
 import { formatRate } from './MusicControls'
+import { SongProgress } from './SongProgress'
 
 const STEP_ROLE_LABELS: readonly string[] = ['Boom', '·', 'Chick', 'Chick', 'Boom', '·', 'Chick', 'Chick']
 
@@ -73,6 +74,8 @@ export function PhraseStage() {
             )}
           </div>
         </div>
+
+        {isMusic && <SongProgress />}
 
         <div className="stage-focal">
           <DjBeatgrid

@@ -10,6 +10,7 @@ import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
 import { MusicControls } from './MusicControls'
 import { MusicFilters } from './MusicFilters'
+import { SongProgress } from './SongProgress'
 import { StylePicker } from './StylePicker'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -85,6 +86,8 @@ export function MobileSimpleDeck() {
               </span>
             )}
           </div>
+
+          {isMusic && <SongProgress />}
 
           <DjBeatgrid
             activeLabel={live.activeLabel}

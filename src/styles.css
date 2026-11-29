@@ -2474,3 +2474,42 @@ body:has(.app-shell[data-mobile-deck='true']) {
   color: var(--ink-muted);
   text-align: end;
 }
+
+.song-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.song-progress__bar {
+  position: relative;
+  block-size: 0.35rem;
+  border-radius: 999px;
+  background: var(--well);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.song-progress__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: var(--boom);
+}
+
+.song-progress__mix {
+  position: absolute;
+  inset-block: -0.2rem;
+  inline-size: 2px;
+  background: var(--chick);
+  transform: translateX(-1px);
+}
+
+.song-progress__times {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+}

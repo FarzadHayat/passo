@@ -54,6 +54,16 @@ export interface MusicPlayerOptions {
   volume: number
 }
 
+export interface SongProgress {
+  elapsedSec: number
+  durationSec: number
+  /** Song time where the blend into the next song starts. */
+  mixAtSec: number
+  /** Real seconds until that blend, at the current speed. */
+  untilMixSec: number
+  blending: boolean
+}
+
 export interface NowPlaying {
   title: string
   artist: string
@@ -244,6 +254,22 @@ export class MusicPlayer {
     if (!t?.started) return null
     const beat = beatDuration(t.incoming.track.analysis)
     return { matched: t.matched, fading: t.fadeStartedAt !== null, errorMs: t.errEma * beat * 1000 }
+  }
+
+  /** Where the current song is, in song seconds, and how long until the next blend. */
+  getProgress(): SongProgress | null {
+    const deck = this.current
+    if (!deck) return null
+    const elapsedSec = deck.el.currentTime
+    const mixAtSec = this.transition?.mixAt ?? this.mixPoint(deck)
+    const rate = Math.max(0.01, deck.el.playbackRate)
+    return {
+      elapsedSec,
+      durationSec: deck.track.analysis.durationSec,
+      mixAtSec,
+      untilMixSec: Math.max(0, (mixAtSec - elapsedSec) / rate),
+      blending: this.transition?.fadeStartedAt != null,
+    }
   }
 
   getNowPlaying(): NowPlaying | null {
