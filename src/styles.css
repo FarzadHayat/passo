@@ -2123,3 +2123,230 @@ body:has(.app-shell[data-mobile-deck='true']) {
     min-block-size: 3rem;
   }
 }
+
+/* My Music */
+
+.source-switch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  border: 1px solid var(--bevel-dark);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65), 0 1px 0 var(--bevel-light);
+}
+
+.source-switch .seg-btn {
+  min-block-size: max(var(--target-size), 2.25rem);
+  padding: 0.3rem 0.7rem;
+  white-space: nowrap;
+}
+
+.style-pill[data-empty='true']:not([aria-pressed='true']) {
+  opacity: 0.55;
+}
+
+.music-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.music-library-btn {
+  font-weight: 600;
+}
+
+.music-library-btn[data-empty='true'] {
+  border-color: var(--boom);
+  color: var(--boom);
+}
+
+.mobile-tap:disabled,
+.bpm-util-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.library-dialog {
+  inline-size: min(40rem, calc(100vw - 2rem));
+  max-block-size: min(46rem, calc(100dvh - 2rem));
+  padding: 0;
+  border: 1px solid var(--bevel-dark);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    0 18px 48px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.library-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.library-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.library-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1rem 0.5rem;
+}
+
+.library-dialog__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.library-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.25rem 1rem;
+}
+
+.library-pick {
+  cursor: pointer;
+}
+
+.library-pick:focus-within {
+  outline: 2px solid var(--boom);
+  outline-offset: 2px;
+}
+
+.library-dialog__note,
+.library-dialog__status {
+  margin: 0;
+  padding: 0.35rem 1rem 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.library-dialog__status {
+  padding-block-end: 0.75rem;
+  font-family: var(--font-mono);
+}
+
+.library-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.5rem 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--border);
+}
+
+.library-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.library-row__text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.library-row__title,
+.library-row__artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-row__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.library-row__artist {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.library-row__bpm {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  min-inline-size: 2.2rem;
+  text-align: end;
+}
+
+.library-row[data-error='true'] .library-row__bpm {
+  color: var(--break);
+}
+
+.library-row__style {
+  min-block-size: max(var(--target-size), 2.25rem);
+  max-inline-size: 11rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bevel-dark);
+  background: var(--well);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.library-row__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.library-row__remove:hover {
+  color: var(--break);
+  background: var(--hover);
+}
+
+.library-row__remove svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+@media (max-width: 30rem) {
+  .library-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'text bpm remove'
+      'style style style';
+  }
+
+  .library-row__text { grid-area: text; }
+  .library-row__bpm { grid-area: bpm; }
+  .library-row__remove { grid-area: remove; }
+
+  .library-row__style {
+    grid-area: style;
+    max-inline-size: none;
+  }
+}
+
+.app-shell .library-pick {
+  flex: 1 1 8rem;
+  inline-size: auto;
+  block-size: auto;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  white-space: nowrap;
+}

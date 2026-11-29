@@ -1,6 +1,7 @@
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
+import { MusicControls } from './MusicControls'
 import { RangeSlider } from './RangeSlider'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -22,7 +23,21 @@ export function ControlsDeck() {
   const setPhraseFrequency = useTrainerStore((s) => s.setPhraseFrequency)
   const setTempoRamp = useTrainerStore((s) => s.setTempoRamp)
 
+  const isMusic = useTrainerStore((s) => s.source === 'music')
   const style = getStyleById(styleId)
+
+  if (isMusic) {
+    return (
+      <section className="panel deck-panel" aria-labelledby="controls-heading">
+        <h2 id="controls-heading" className="sr-only">
+          Practice Setup
+        </h2>
+        <div className="deck-stack">
+          <MusicControls />
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="panel deck-panel" aria-labelledby="controls-heading">

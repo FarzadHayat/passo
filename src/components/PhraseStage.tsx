@@ -6,6 +6,7 @@ import {
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import { DjBeatgrid } from './DjBeatgrid'
+import { formatRate } from './MusicControls'
 
 const STEP_ROLE_LABELS: readonly string[] = ['Boom', '·', 'Chick', 'Chick', 'Boom', '·', 'Chick', 'Chick']
 
@@ -18,6 +19,10 @@ export function PhraseStage() {
   const togglePlay = useTrainerStore((s) => s.togglePlay)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
   const tapTempo = useTrainerStore((s) => s.tapTempo)
+  const isMusic = useTrainerStore((s) => s.source === 'music')
+  const nowPlaying = useTrainerStore((s) => s.nowPlaying)
+  const musicRate = useTrainerStore((s) => s.musicRate)
+  const skipTrack = useTrainerStore((s) => s.skipTrack)
 
   const { stageRef, live } = useStageTelemetry()
 
@@ -46,9 +51,13 @@ export function PhraseStage() {
       <div className="stage-inner">
         <div className="stage-meta-row">
           <div className="stage-identity">
-            <span className="stage-style-name">{style.name}</span>
-            <span className="stage-phase-badge" data-phase={live.phase}>
-              {PHASE_LABELS[live.phase]}
+            <span className="stage-style-name">
+              {isMusic && nowPlaying ? nowPlaying.title : style.name}
+            </span>
+            <span className="stage-phase-badge" data-phase={isMusic ? 'groove' : live.phase}>
+              {isMusic
+                ? nowPlaying?.artist || (nowPlaying ? style.name : 'My Music')
+                : PHASE_LABELS[live.phase]}
             </span>
           </div>
 
@@ -135,7 +144,9 @@ export function PhraseStage() {
               onClick={() => {
                 void togglePlay()
               }}
-              aria-label={isPlaying ? 'Stop groove' : 'Play groove'}
+              aria-label={
+                isMusic ? (isPlaying ? 'Stop music' : 'Play music') : isPlaying ? 'Stop groove' : 'Play groove'
+              }
             >
               {isPlaying ? (
                 <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -154,33 +165,54 @@ export function PhraseStage() {
                 type="button"
                 className="bpm-step-btn"
                 onClick={() => nudgeBpm(-1)}
-                aria-label="Decrease tempo by 1 BPM"
+                aria-label={isMusic ? 'Slow down by 1%' : 'Decrease tempo by 1 BPM'}
               >
                 -1
               </button>
 
-              <div className="bpm-readout">
-                <span className="bpm-readout__num">{bpm}</span>
-                <span className="bpm-readout__unit">BPM</span>
-              </div>
+              {isMusic ? (
+                <div className="bpm-readout">
+                  <span className="bpm-readout__num">
+                    {nowPlaying ? Math.round(nowPlaying.bpm * musicRate) : formatRate(musicRate)}
+                  </span>
+                  <span className="bpm-readout__unit">{nowPlaying ? 'BPM' : 'Tempo'}</span>
+                </div>
+              ) : (
+                <div className="bpm-readout">
+                  <span className="bpm-readout__num">{bpm}</span>
+                  <span className="bpm-readout__unit">BPM</span>
+                </div>
+              )}
 
               <button
                 type="button"
                 className="bpm-step-btn"
                 onClick={() => nudgeBpm(1)}
-                aria-label="Increase tempo by 1 BPM"
+                aria-label={isMusic ? 'Speed up by 1%' : 'Increase tempo by 1 BPM'}
               >
                 +1
               </button>
 
-              <button
-                type="button"
-                className="bpm-util-btn"
-                onClick={tapTempo}
-                aria-label="Tap tempo"
-              >
-                Tap
-              </button>
+              {isMusic ? (
+                <button
+                  type="button"
+                  className="bpm-util-btn"
+                  onClick={skipTrack}
+                  disabled={!isPlaying}
+                  aria-label="Next track"
+                >
+                  Next
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="bpm-util-btn"
+                  onClick={tapTempo}
+                  aria-label="Tap tempo"
+                >
+                  Tap
+                </button>
+              )}
             </div>
           </div>
         </div>

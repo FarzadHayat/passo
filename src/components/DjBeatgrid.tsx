@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { GrooveEngine, grooveEngine } from '../audio/GrooveEngine'
+import { activeTelemetry, type TelemetrySource } from '../audio/activeTelemetry'
 import {
   getBeatgridBarLabel,
   resolveBeatgridBarRole,
@@ -22,7 +22,7 @@ export interface DjBeatgridProps {
   modeLabel: string
   queuedTrigger: ManualTriggerKind | null
   compact?: boolean
-  engine?: GrooveEngine
+  engine?: TelemetrySource
 }
 
 interface Palette {
@@ -90,7 +90,7 @@ export function DjBeatgrid({
   modeLabel,
   queuedTrigger,
   compact = false,
-  engine = grooveEngine,
+  engine = activeTelemetry,
 }: DjBeatgridProps) {
   const styleId = useTrainerStore((s) => s.styleId)
   const isPlaying = useTrainerStore((s) => s.isPlaying)

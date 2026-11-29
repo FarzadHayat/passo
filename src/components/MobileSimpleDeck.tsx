@@ -8,6 +8,7 @@ import { useTrainerStore } from '../store/useTrainerStore'
 import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
+import { MusicControls } from './MusicControls'
 import { StylePicker } from './StylePicker'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -26,6 +27,10 @@ export function MobileSimpleDeck() {
   const phraseFrequency = useTrainerStore((s) => s.phraseFrequency)
   const tempoRamp = useTrainerStore((s) => s.tempoRamp)
   const isPlaying = useTrainerStore((s) => s.isPlaying)
+  const isMusic = useTrainerStore((s) => s.source === 'music')
+  const nowPlaying = useTrainerStore((s) => s.nowPlaying)
+  const musicRate = useTrainerStore((s) => s.musicRate)
+  const skipTrack = useTrainerStore((s) => s.skipTrack)
 
   const setBpm = useTrainerStore((s) => s.setBpm)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
@@ -49,6 +54,7 @@ export function MobileSimpleDeck() {
   const stepCount = style.meter.danceCountsPerBar
   const phraseBarCount = live.phraseBars
   const hasTelegraph = telegraph !== null
+  const stageName = isMusic && nowPlaying ? nowPlaying.title : style.name
 
   return (
     <div className="mobile-deck">
@@ -62,9 +68,13 @@ export function MobileSimpleDeck() {
       >
         <div className="mobile-stage__inner">
           <div className="mobile-stage__top">
-            <span className="mobile-stage__name">{style.name}</span>
+            <span className="mobile-stage__name">{stageName}</span>
 
-            {hasTelegraph ? (
+            {isMusic ? (
+              <span className="mobile-phase-pill" data-phase="groove">
+                {nowPlaying ? `${Math.round(nowPlaying.bpm * musicRate)} BPM` : 'My Music'}
+              </span>
+            ) : hasTelegraph ? (
               <span className="mobile-phase-pill" data-alert="true" role="status">
                 {telegraph}
               </span>
@@ -138,6 +148,10 @@ export function MobileSimpleDeck() {
       <div id="controls" className="mobile-controls">
         <StylePicker compact />
 
+        {isMusic ? (
+          <MusicControls compact />
+        ) : (
+        <>
         <div className="mobile-tempo-row" role="group" aria-label="Tempo controls">
           <button
             type="button"
@@ -249,6 +263,8 @@ export function MobileSimpleDeck() {
             ))}
           </div>
         </div>
+        </>
+        )}
 
         <div className="mobile-dock">
           <button
@@ -258,7 +274,9 @@ export function MobileSimpleDeck() {
             onClick={() => {
               void togglePlay()
             }}
-            aria-label={isPlaying ? 'Stop groove' : 'Play groove'}
+            aria-label={
+              isMusic ? (isPlaying ? 'Stop music' : 'Play music') : isPlaying ? 'Stop groove' : 'Play groove'
+            }
           >
             {isPlaying ? (
               <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -272,14 +290,26 @@ export function MobileSimpleDeck() {
             <span>{isPlaying ? 'Stop' : 'Play'}</span>
           </button>
 
-          <button
-            type="button"
-            className="mobile-tap"
-            onClick={tapTempo}
-            aria-label="Tap tempo"
-          >
-            Tap
-          </button>
+          {isMusic ? (
+            <button
+              type="button"
+              className="mobile-tap"
+              onClick={skipTrack}
+              disabled={!isPlaying}
+              aria-label="Next track"
+            >
+              Next
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="mobile-tap"
+              onClick={tapTempo}
+              aria-label="Tap tempo"
+            >
+              Tap
+            </button>
+          )}
         </div>
       </div>
     </div>

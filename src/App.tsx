@@ -1,9 +1,12 @@
 import { useEffect } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
+import { LibraryDialog } from './components/LibraryDialog'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
+import { SourceSwitch } from './components/SourceSwitch'
 import { StylePicker } from './components/StylePicker'
 import { useMediaQuery } from './hooks/useMediaQuery'
+import { useLibraryStore } from './library/useLibraryStore'
 import { useTrainerStore } from './store/useTrainerStore'
 
 export default function App() {
@@ -11,6 +14,10 @@ export default function App() {
   const announcement = useTrainerStore((s) => s.announcement)
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
   const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
+
+  useEffect(() => {
+    void useLibraryStore.getState().load()
+  }, [])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -73,6 +80,7 @@ export default function App() {
         </div>
 
         <div className="header-actions">
+          <SourceSwitch />
           <button
             type="button"
             className="header-btn"
@@ -120,6 +128,8 @@ export default function App() {
           </>
         )}
       </main>
+
+      <LibraryDialog />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}

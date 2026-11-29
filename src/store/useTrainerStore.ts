@@ -2,6 +2,9 @@ import { create } from 'zustand'
 import { grooveEngine } from '../audio/GrooveEngine'
 import { mediaSessionBridge } from '../audio/mediaSession'
 import { TapTempoTracker } from '../audio/tapTempo'
+import { musicPlayer, type NowPlaying } from '../library/MusicPlayer'
+import { MAX_RATE, MIN_RATE } from '../library/mixPlan'
+import { useLibraryStore } from '../library/useLibraryStore'
 import { DEFAULT_STYLE_ID, getStyleById, getStylesByFamily } from '../styles/registry'
 import type {
   DanceStyleDefinition,
@@ -15,16 +18,28 @@ const STORAGE_KEY = 'passo:v1'
 const VALID_FREQUENCIES: readonly PhraseFrequency[] = ['off', '16', '32', 'surprise']
 
 export type ThemeMode = 'dark' | 'light'
+/** Synth groove, or the dancer's own tracks. */
+export type SoundSource = 'groove' | 'music'
 
 interface PersistedState {
   settings: TrainerSettings
   theme: ThemeMode
+  source: SoundSource
+  musicRate: number
 }
 
 export interface TrainerStore extends TrainerSettings {
   isPlaying: boolean
   theme: ThemeMode
   announcement: string
+  source: SoundSource
+  /** Speed multiplier for My Music (1 = original tempo). */
+  musicRate: number
+  nowPlaying: NowPlaying | null
+
+  setSource: (source: SoundSource) => void
+  setMusicRate: (rate: number) => void
+  skipTrack: () => void
 
   selectStyle: (styleId: string) => void
   stepStyle: (delta: -1 | 1) => void
@@ -94,6 +109,11 @@ export function extractTrainerSettings(state: TrainerSettings): TrainerSettings 
   }
 }
 
+/** Rates move in whole percent steps within the clean time-stretch band. */
+function roundRate(rate: number): number {
+  return Math.round(clamp(rate, MIN_RATE, MAX_RATE) * 100) / 100
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -103,6 +123,8 @@ function loadInitialState(): PersistedState {
   const fallback: PersistedState = {
     settings: buildStyleDefaults(fallbackStyle),
     theme: 'dark',
+    source: 'groove',
+    musicRate: 1,
   }
 
   if (typeof window === 'undefined') return fallback
@@ -148,6 +170,11 @@ function loadInitialState(): PersistedState {
     }
 
     const theme: ThemeMode = parsed.theme === 'light' ? 'light' : 'dark'
+    const source: SoundSource = parsed.source === 'music' ? 'music' : 'groove'
+    const musicRate =
+      typeof parsed.musicRate === 'number' && Number.isFinite(parsed.musicRate)
+        ? roundRate(parsed.musicRate)
+        : 1
 
     return {
       settings: {
@@ -157,6 +184,8 @@ function loadInitialState(): PersistedState {
         tempoRamp,
       },
       theme,
+      source,
+      musicRate,
     }
   } catch {
     return fallback
@@ -169,6 +198,8 @@ function persistState(state: TrainerStore): void {
     const payload: PersistedState = {
       settings: extractTrainerSettings(state),
       theme: state.theme,
+      source: state.source,
+      musicRate: state.musicRate,
     }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
@@ -218,6 +249,13 @@ applyThemeToDocument(initial.theme)
 export const useTrainerStore = create<TrainerStore>((set, get) => {
   const buildMediaMeta = (state: TrainerStore) => {
     const style = getStyleById(state.styleId)
+    if (state.source === 'music' && state.nowPlaying) {
+      return {
+        title: state.nowPlaying.title,
+        artist: state.nowPlaying.artist || style.name,
+        album: 'Passo',
+      }
+    }
     return {
       title: style.name,
       artist: `${state.bpm} BPM`,
@@ -245,6 +283,36 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
     isPlaying: false,
     theme: initial.theme,
     announcement: '',
+    source: initial.source,
+    musicRate: initial.musicRate,
+    nowPlaying: null,
+
+    setSource: (source) => {
+      const state = get()
+      if (state.source === source) return
+      if (state.isPlaying) void state.togglePlay()
+      commitSettings(
+        () => ({ source, announcement: source === 'music' ? 'My Music' : 'Groove' }),
+        false,
+      )
+    },
+
+    setMusicRate: (rate) => {
+      const next = roundRate(rate)
+      if (next === get().musicRate) return
+      musicPlayer.update({ rate: next })
+      const pct = Math.round((next - 1) * 100)
+      commitSettings(
+        () => ({ musicRate: next, announcement: `Tempo ${pct > 0 ? '+' : ''}${pct}%` }),
+        false,
+      )
+    },
+
+    skipTrack: () => {
+      if (get().source !== 'music' || !get().isPlaying) return
+      musicPlayer.skip()
+      set({ announcement: 'Next track on the next phrase' })
+    },
 
     selectStyle: (styleId) => {
       const style = getStyleById(styleId)
@@ -260,8 +328,12 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
           ...state.tempoRamp,
           maxBpm: defaultRampMaxBpm(style),
         },
-        announcement: `${style.name}, ${style.tempo.defaultBpm} BPM`,
+        announcement:
+          state.source === 'music' ? style.name : `${style.name}, ${style.tempo.defaultBpm} BPM`,
       }))
+      if (get().source === 'music') {
+        musicPlayer.update({ styleId: style.id, countingModeId: style.defaults.countingModeId })
+      }
     },
 
     stepStyle: (delta) => {
@@ -291,6 +363,10 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
 
     nudgeBpm: (delta) => {
       const state = get()
+      if (state.source === 'music') {
+        state.setMusicRate(state.musicRate + delta / 100)
+        return
+      }
       const style = getStyleById(state.styleId)
       const nextBpm = Math.round(clamp(state.bpm + delta, style.tempo.minBpm, style.tempo.maxBpm))
       if (nextBpm === state.bpm) return
@@ -333,6 +409,37 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
 
     togglePlay: async () => {
       const state = get()
+      if (state.source === 'music') {
+        if (state.isPlaying) {
+          musicPlayer.stop()
+          mediaSessionBridge.deactivate(buildMediaMeta(state))
+          void releaseWakeLock()
+          set({ isPlaying: false, announcement: 'Stopped' })
+          return
+        }
+        const style = getStyleById(state.styleId)
+        set({ isPlaying: true })
+        let started = false
+        try {
+          started = await musicPlayer.start({
+            styleId: state.styleId,
+            countingModeId: state.countingModeId,
+            rate: state.musicRate,
+            volume: state.masterVolume,
+          })
+        } catch {
+          started = false
+        }
+        if (!started) {
+          musicPlayer.stop()
+          set({ isPlaying: false, announcement: `No ${style.name} tracks yet` })
+          return
+        }
+        mediaSessionBridge.activate(buildMediaMeta(get()))
+        void acquireWakeLock()
+        set({ announcement: `Playing ${style.name}` })
+        return
+      }
       if (state.isPlaying) {
         grooveEngine.stop()
         mediaSessionBridge.deactivate(buildMediaMeta(state))
@@ -357,6 +464,7 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
     },
 
     tapTempo: () => {
+      if (get().source === 'music') return
       const tapped = tapTracker.tap()
       if (tapped === null) return
       const state = get()
@@ -429,7 +537,9 @@ mediaSessionBridge.setHandlers({
     useTrainerStore.getState().stepStyle(-1)
   },
   onNextTrack: () => {
-    useTrainerStore.getState().stepStyle(1)
+    const state = useTrainerStore.getState()
+    if (state.source === 'music') state.skipTrack()
+    else state.stepStyle(1)
   },
 })
 
@@ -440,3 +550,25 @@ if (typeof document !== 'undefined') {
     }
   })
 }
+
+musicPlayer.setTrackSource(() => useLibraryStore.getState().tracks)
+musicPlayer.setListeners({
+  onTrackChange: (nowPlaying) => {
+    useTrainerStore.setState({
+      nowPlaying,
+      announcement: nowPlaying ? `Now playing ${nowPlaying.title}` : useTrainerStore.getState().announcement,
+    })
+    const state = useTrainerStore.getState()
+    if (nowPlaying && state.isPlaying && state.source === 'music') {
+      mediaSessionBridge.updateMetadata({
+        title: nowPlaying.title,
+        artist: nowPlaying.artist || getStyleById(state.styleId).name,
+        album: 'Passo',
+      })
+    }
+  },
+  onEmpty: () => {
+    useTrainerStore.setState({ isPlaying: false, announcement: 'No more tracks in this style' })
+    void releaseWakeLock()
+  },
+})

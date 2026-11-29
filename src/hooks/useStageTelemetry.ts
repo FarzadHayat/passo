@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { grooveEngine } from '../audio/GrooveEngine'
+import { activeTelemetry } from '../audio/activeTelemetry'
 import { getStyleById } from '../styles/registry'
 import { useTrainerStore } from '../store/useTrainerStore'
 import type { PlaybackTelemetry, SectionPhase } from '../types/music'
@@ -98,7 +98,7 @@ export function useStageTelemetry() {
 
     let rafId = 0
     const tick = () => {
-      const telemetry = grooveEngine.getTelemetry()
+      const telemetry = activeTelemetry.getTelemetry()
       const el = stageRef.current
       if (el) {
         el.style.setProperty('--pulse-boom', telemetry.pulseBoom.toFixed(3))
