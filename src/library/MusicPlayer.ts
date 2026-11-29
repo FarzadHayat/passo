@@ -1,3 +1,4 @@
+import { createPlaybackContext, heardLatency } from '../audio/audioContext'
 import { startBackgroundTimer, type BackgroundTimer } from '../audio/backgroundTimer'
 import { getStyleById } from '../styles/registry'
 import type { PlaybackTelemetry } from '../types/music'
@@ -285,7 +286,9 @@ export class MusicPlayer {
     }
 
     const a = deck.track.analysis
-    const time = deck.el.currentTime
+    // The song position the dancer hears, which trails the decoder by the output latency.
+    const lag = this.ctx ? heardLatency(this.ctx) * deck.el.playbackRate : 0
+    const time = Math.max(0, deck.el.currentTime - lag)
     const pos = countPosition(a, time)
     const style = getStyleById(this.options.styleId)
     const mode =
@@ -316,7 +319,7 @@ export class MusicPlayer {
 
   private ensureContext(): AudioContext {
     if (!this.ctx || this.ctx.state === 'closed') {
-      this.ctx = new AudioContext({ latencyHint: 'playback' })
+      this.ctx = createPlaybackContext()
       this.master = this.ctx.createGain()
       this.master.connect(this.ctx.destination)
     }

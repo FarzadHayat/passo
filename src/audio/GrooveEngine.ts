@@ -8,6 +8,7 @@ import type {
   PlaybackTelemetry,
   TrainerSettings,
 } from '../types/music'
+import { createPlaybackContext, heardLatency } from './audioContext'
 import { startBackgroundTimer, type BackgroundTimer } from './backgroundTimer'
 import { PhraseEngine } from './phraseEngine'
 import { SynthEngine } from './synthVoices'
@@ -99,21 +100,6 @@ function resolveCountingMode(
   )
 }
 
-function createAudioContext(): AudioContext {
-  const globalObj = globalThis as typeof globalThis & {
-    webkitAudioContext?: typeof AudioContext
-  }
-  const Ctor = globalObj.AudioContext ?? globalObj.webkitAudioContext
-  if (!Ctor) {
-    throw new Error('Web Audio API is not supported in this environment')
-  }
-  try {
-    return new Ctor({ latencyHint: 'playback' })
-  } catch {
-    return new Ctor()
-  }
-}
-
 export class GrooveEngine {
   private ctx: AudioContext | null = null
   private synth: SynthEngine | null = null
@@ -144,7 +130,7 @@ export class GrooveEngine {
     this.phrasesCompletedSinceRamp = 0
 
     if (!this.ctx || this.ctx.state === 'closed') {
-      this.ctx = createAudioContext()
+      this.ctx = createPlaybackContext()
       this.synth = new SynthEngine(this.ctx)
     }
 
@@ -251,7 +237,8 @@ export class GrooveEngine {
       }
     }
 
-    const now = this.ctx.currentTime
+    // What the dancer hears now, not what the audio clock has reached.
+    const now = this.ctx.currentTime - heardLatency(this.ctx)
     while (
       this.telemetryQueue.length > 0 &&
       this.telemetryQueue[0].time <= now
