@@ -145,19 +145,23 @@ export function PhraseStage() {
                 void togglePlay()
               }}
               aria-label={
-                isMusic ? (isPlaying ? 'Stop music' : 'Play music') : isPlaying ? 'Stop groove' : 'Play groove'
+                isMusic ? (isPlaying ? 'Pause music' : 'Play music') : isPlaying ? 'Stop groove' : 'Play groove'
               }
             >
               {isPlaying ? (
                 <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
+                  {isMusic ? (
+                    <path d="M7 5.5h3.5v13H7zM13.5 5.5H17v13h-3.5z" fill="currentColor" />
+                  ) : (
+                    <rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor" />
+                  )}
                 </svg>
               ) : (
                 <svg className="transport-icon" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M7.5 5.25L19 12L7.5 18.75V5.25Z" fill="currentColor" />
                 </svg>
               )}
-              <span>{isPlaying ? 'Stop' : 'Play'}</span>
+              <span>{isPlaying ? (isMusic ? 'Pause' : 'Stop') : 'Play'}</span>
             </button>
 
             <div className="bpm-cluster" role="group" aria-label="Tempo controls">

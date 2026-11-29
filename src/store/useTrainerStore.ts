@@ -441,11 +441,22 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
       const state = get()
       if (state.source === 'music') {
         if (state.isPlaying) {
-          musicPlayer.stop()
+          musicPlayer.pause()
           mediaSessionBridge.deactivate(buildMediaMeta(state))
           void releaseWakeLock()
-          set({ isPlaying: false, announcement: 'Stopped' })
+          set({ isPlaying: false, announcement: 'Paused' })
           return
+        }
+        if (musicPlayer.isPaused) {
+          set({ isPlaying: true })
+          const resumed = await musicPlayer.resume().catch(() => false)
+          if (resumed) {
+            mediaSessionBridge.activate(buildMediaMeta(get()))
+            void acquireWakeLock()
+            set({ announcement: 'Playing' })
+            return
+          }
+          musicPlayer.stop()
         }
         set({ isPlaying: true })
         let started = false

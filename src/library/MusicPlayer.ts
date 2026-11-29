@@ -115,6 +115,7 @@ export class MusicPlayer {
   /** Deck whose next track failed to load; it plays out and then hard-cuts. */
   private prepareFailedFor: Deck | null = null
   private timer: number | null = null
+  private paused = false
   private options: MusicPlayerOptions = {
     filter: ANY_FILTER,
     styleId: '',
@@ -142,7 +143,35 @@ export class MusicPlayer {
   }
 
   get isPlaying(): boolean {
-    return this.current !== null
+    return this.current !== null && !this.paused
+  }
+
+  /** A song is loaded but on hold; resume() carries on from the same spot. */
+  get isPaused(): boolean {
+    return this.current !== null && this.paused
+  }
+
+  pause(): void {
+    if (!this.current || this.paused) return
+    this.paused = true
+    if (this.timer !== null) window.clearInterval(this.timer)
+    this.timer = null
+    this.current.el.pause()
+    if (this.transition?.started) this.transition.incoming.el.pause()
+    // Freezes any blend fade mid-curve so it continues smoothly on resume.
+    void this.ctx?.suspend()
+  }
+
+  async resume(): Promise<boolean> {
+    const deck = this.current
+    if (!deck || !this.paused) return false
+    this.paused = false
+    await this.ctx?.resume()
+    const plays = [deck.el.play()]
+    if (this.transition?.started) plays.push(this.transition.incoming.el.play())
+    await Promise.all(plays)
+    this.timer = window.setInterval(() => this.tick(), TICK_MS)
+    return true
   }
 
   /** Starts the first track. Resolves false when the style has no playable tracks. */
@@ -167,6 +196,7 @@ export class MusicPlayer {
   }
 
   stop(): void {
+    this.paused = false
     if (this.timer !== null) window.clearInterval(this.timer)
     this.timer = null
     if (this.transition) this.disposeDeck(this.transition.incoming)
@@ -223,7 +253,9 @@ export class MusicPlayer {
 
   getTelemetry(): PlaybackTelemetry {
     const deck = this.current
-    if (!deck) return { ...this.lastTelemetry, isPlaying: false, pulseBoom: 0, pulseChick: 0 }
+    if (!deck || this.paused) {
+      return { ...this.lastTelemetry, isPlaying: false, pulseBoom: 0, pulseChick: 0 }
+    }
 
     const a = deck.track.analysis
     const time = deck.el.currentTime
