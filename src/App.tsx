@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
 import { LibraryDialog } from './components/LibraryDialog'
+import { MusicFilters } from './components/MusicFilters'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
 import { PhraseStage } from './components/PhraseStage'
 import { SourceSwitch } from './components/SourceSwitch'
@@ -13,6 +14,7 @@ export default function App() {
   const theme = useTrainerStore((s) => s.theme)
   const announcement = useTrainerStore((s) => s.announcement)
   const toggleTheme = useTrainerStore((s) => s.toggleTheme)
+  const isMusic = useTrainerStore((s) => s.source === 'music')
   const isMobileViewport = useMediaQuery('(max-width: 47.999rem)')
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function App() {
           <MobileSimpleDeck />
         ) : (
           <>
-            <StylePicker />
+            {isMusic ? <MusicFilters /> : <StylePicker />}
             <PhraseStage />
 
             <div id="controls" className="console-grid">

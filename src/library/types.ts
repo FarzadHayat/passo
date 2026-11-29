@@ -41,6 +41,8 @@ export interface TrackAnalysis {
   style: TrackStyleId
   /** 0..1 confidence in the style guess. */
   styleConfidence: number
+  /** 0..1 dance energy (busy, loud, bright, fast = high). Compare across tracks by rank. */
+  energy: number
 }
 
 export interface LibraryTrack {
@@ -51,12 +53,8 @@ export interface LibraryTrack {
   sizeBytes: number
   addedAt: number
   analysis: TrackAnalysis | null
-  /** Set when the dancer re-tags a track by hand. Wins over analysis.style. */
-  styleOverride: TrackStyleId | null
+  /** The dancer's own group for this song (starts as its folder name). */
+  crate: string | null
   /** Set when analysis failed (unsupported or corrupt file). */
   error: string | null
-}
-
-export function trackStyle(track: LibraryTrack): TrackStyleId | null {
-  return track.styleOverride ?? track.analysis?.style ?? null
 }

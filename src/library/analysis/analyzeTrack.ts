@@ -14,7 +14,7 @@
  */
 import type { TrackAnalysis, TrackStyleId } from '../types'
 
-export const ANALYSIS_VERSION = 1
+export const ANALYSIS_VERSION = 2
 
 /** Kick-pulse tempo range. Every detected tempo is folded by octaves into it. */
 const MIN_BPM = 61
@@ -64,6 +64,7 @@ export function analyzeTrack(pcm: Float32Array, sampleRate: number): TrackAnalys
   const phraseEnergy = phraseEnergies(features, phraseStartSec, period, durationSec)
   const fingerprint = rhythmFingerprint(beats, phrase.offset % 4)
   const styleGuess = classifyStyle(bpm, fingerprint, gridConfidence)
+  const energy = energyScore(energyComponents(beats, loudnessDb, bpm))
 
   // Phrase uncertainty only nudges the score: a solid grid is still safe to
   // beat-match even when the "1" of the phrase is a guess.
@@ -80,6 +81,7 @@ export function analyzeTrack(pcm: Float32Array, sampleRate: number): TrackAnalys
     phraseEnergy: phraseEnergy.map((e) => round(e, 3)),
     style: styleGuess.style,
     styleConfidence: round(clamp01(styleGuess.confidence), 3),
+    energy: round(energy, 3),
   }
 }
 
@@ -96,6 +98,7 @@ function fallbackAnalysis(durationSec: number, loudnessDb: number, features: Fea
     phraseEnergy: phraseEnergies(features, 0, period, durationSec).map((e) => round(e, 3)),
     style: 'social-zouk',
     styleConfidence: 0,
+    energy: 0,
   }
 }
 
@@ -1039,3 +1042,43 @@ function round(x: number, digits: number): number {
   const f = 10 ** digits
   return Math.round(x * f) / f
 }
+
+export interface EnergyComponents {
+  loudnessDb: number
+  /** Mean percussive onset strength per 16th step (mid + high bands). */
+  density: number
+  /** Median high-band level above the low band, in dB. */
+  brightnessDb: number
+  bpm: number
+}
+
+/** Raw ingredients of perceived dance energy. Scale-free, so tracks compare. */
+export function energyComponents(beats: BeatFeatures, loudnessDb: number, bpm: number): EnergyComponents {
+  let density = 0
+  const steps = beats.count * 4
+  for (let i = 0; i < steps; i += 1) density += beats.midSteps[i] + beats.highSteps[i]
+  const brightness: number[] = []
+  for (let b = 0; b < beats.count; b += 1) brightness.push(beats.highDb[b] - beats.lowDb[b])
+  return {
+    loudnessDb,
+    density: steps > 0 ? density / steps / 2 : 0,
+    brightnessDb: brightness.length > 0 ? median(brightness) : -30,
+    bpm,
+  }
+}
+
+/** 0..1 dance energy: how driving and busy a track feels. Only its order matters. */
+export function energyScore(c: EnergyComponents): number {
+  const z =
+    ENERGY_WEIGHTS.loudness * ((c.loudnessDb - ENERGY_CENTER.loudnessDb) / ENERGY_SCALE.loudnessDb) +
+    ENERGY_WEIGHTS.density * ((c.density - ENERGY_CENTER.density) / ENERGY_SCALE.density) +
+    ENERGY_WEIGHTS.brightness * ((c.brightnessDb - ENERGY_CENTER.brightnessDb) / ENERGY_SCALE.brightnessDb) +
+    ENERGY_WEIGHTS.bpm * ((c.bpm - ENERGY_CENTER.bpm) / ENERGY_SCALE.bpm)
+  return clamp01(1 / (1 + Math.exp(-z)))
+}
+
+// Calibrated on ~50 tracks from the DJ Vini, FarzadZouk, FarzadLamba and Ethnic Zouk
+// folders so the library median lands near 0.5.
+const ENERGY_WEIGHTS = { loudness: 0.3, density: 0.4, brightness: 0.1, bpm: 0.2 }
+const ENERGY_CENTER = { loudnessDb: -11, density: 1.75, brightnessDb: -15, bpm: 85 }
+const ENERGY_SCALE = { loudnessDb: 2.5, density: 0.45, brightnessDb: 5, bpm: 10 }

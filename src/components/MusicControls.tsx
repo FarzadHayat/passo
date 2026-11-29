@@ -20,7 +20,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
   const pct = Math.round((musicRate - 1) * 100)
   const minPct = Math.round((MIN_RATE - 1) * 100)
   const maxPct = Math.round((MAX_RATE - 1) * 100)
-  const valueText = pct === 0 ? 'Original tempo' : `${formatRate(musicRate)} tempo`
+  const valueText = pct === 0 ? 'Original speed' : `${formatRate(musicRate)} speed`
   const onPct = (value: number) => setMusicRate(1 + value / 100)
 
   const libraryButton = (
@@ -37,7 +37,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <>
-        <div className="mobile-tempo-row" role="group" aria-label="Tempo controls">
+        <div className="mobile-tempo-row" role="group" aria-label="Speed controls">
           <button
             type="button"
             className="mobile-step-btn"
@@ -47,7 +47,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
             -1
           </button>
           <BarFader
-            label="Tempo"
+            label="Speed"
             value={pct}
             min={minPct}
             max={maxPct}
@@ -74,7 +74,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
   return (
     <div className="tempo-block">
       <RangeSlider
-        label="Tempo"
+        label="Speed"
         value={pct}
         min={minPct}
         max={maxPct}

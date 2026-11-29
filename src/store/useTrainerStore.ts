@@ -4,6 +4,7 @@ import { mediaSessionBridge } from '../audio/mediaSession'
 import { TapTempoTracker } from '../audio/tapTempo'
 import { musicPlayer, type NowPlaying } from '../library/MusicPlayer'
 import { MAX_RATE, MIN_RATE } from '../library/mixPlan'
+import { ANY_FILTER, type MusicFilter } from '../library/musicFilter'
 import { useLibraryStore } from '../library/useLibraryStore'
 import { DEFAULT_STYLE_ID, getStyleById, getStylesByFamily } from '../styles/registry'
 import type {
@@ -26,6 +27,7 @@ interface PersistedState {
   theme: ThemeMode
   source: SoundSource
   musicRate: number
+  musicFilter: MusicFilter
 }
 
 export interface TrainerStore extends TrainerSettings {
@@ -35,7 +37,10 @@ export interface TrainerStore extends TrainerSettings {
   source: SoundSource
   /** Speed multiplier for My Music (1 = original tempo). */
   musicRate: number
+  /** Which of the dancer's songs play: crate, tempo and energy. */
+  musicFilter: MusicFilter
   nowPlaying: NowPlaying | null
+  setMusicFilter: (patch: Partial<MusicFilter>) => void
 
   setSource: (source: SoundSource) => void
   setMusicRate: (rate: number) => void
@@ -114,6 +119,20 @@ function roundRate(rate: number): number {
   return Math.round(clamp(rate, MIN_RATE, MAX_RATE) * 100) / 100
 }
 
+const TEMPO_FILTERS: readonly string[] = ['any', 'slow', 'medium', 'fast']
+const ENERGY_FILTERS: readonly string[] = ['any', 'chill', 'groove', 'hype']
+
+function parseMusicFilter(value: unknown): MusicFilter {
+  if (!isRecord(value)) return ANY_FILTER
+  return {
+    crate: typeof value.crate === 'string' ? value.crate : null,
+    tempo: TEMPO_FILTERS.includes(String(value.tempo)) ? (value.tempo as MusicFilter['tempo']) : 'any',
+    energy: ENERGY_FILTERS.includes(String(value.energy))
+      ? (value.energy as MusicFilter['energy'])
+      : 'any',
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
@@ -125,6 +144,7 @@ function loadInitialState(): PersistedState {
     theme: 'dark',
     source: 'groove',
     musicRate: 1,
+    musicFilter: ANY_FILTER,
   }
 
   if (typeof window === 'undefined') return fallback
@@ -175,6 +195,7 @@ function loadInitialState(): PersistedState {
       typeof parsed.musicRate === 'number' && Number.isFinite(parsed.musicRate)
         ? roundRate(parsed.musicRate)
         : 1
+    const musicFilter = parseMusicFilter(parsed.musicFilter)
 
     return {
       settings: {
@@ -186,6 +207,7 @@ function loadInitialState(): PersistedState {
       theme,
       source,
       musicRate,
+      musicFilter,
     }
   } catch {
     return fallback
@@ -200,6 +222,7 @@ function persistState(state: TrainerStore): void {
       theme: state.theme,
       source: state.source,
       musicRate: state.musicRate,
+      musicFilter: state.musicFilter,
     }
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
@@ -285,7 +308,14 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
     announcement: '',
     source: initial.source,
     musicRate: initial.musicRate,
+    musicFilter: initial.musicFilter,
     nowPlaying: null,
+
+    setMusicFilter: (patch) => {
+      const musicFilter = { ...get().musicFilter, ...patch }
+      musicPlayer.update({ filter: musicFilter })
+      commitSettings(() => ({ musicFilter }), false)
+    },
 
     setSource: (source) => {
       const state = get()
@@ -417,11 +447,11 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
           set({ isPlaying: false, announcement: 'Stopped' })
           return
         }
-        const style = getStyleById(state.styleId)
         set({ isPlaying: true })
         let started = false
         try {
           started = await musicPlayer.start({
+            filter: state.musicFilter,
             styleId: state.styleId,
             countingModeId: state.countingModeId,
             rate: state.musicRate,
@@ -432,12 +462,12 @@ export const useTrainerStore = create<TrainerStore>((set, get) => {
         }
         if (!started) {
           musicPlayer.stop()
-          set({ isPlaying: false, announcement: `No ${style.name} tracks yet` })
+          set({ isPlaying: false, announcement: 'No songs match' })
           return
         }
         mediaSessionBridge.activate(buildMediaMeta(get()))
         void acquireWakeLock()
-        set({ announcement: `Playing ${style.name}` })
+        set({ announcement: 'Playing My Music' })
         return
       }
       if (state.isPlaying) {
@@ -568,7 +598,7 @@ musicPlayer.setListeners({
     }
   },
   onEmpty: () => {
-    useTrainerStore.setState({ isPlaying: false, announcement: 'No more tracks in this style' })
+    useTrainerStore.setState({ isPlaying: false, announcement: 'No more songs match' })
     void releaseWakeLock()
   },
 })

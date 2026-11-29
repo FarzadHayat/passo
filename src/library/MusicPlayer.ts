@@ -14,8 +14,8 @@ import {
   pickNextTrack,
   planCueTime,
   planMixOutIndex,
-  tracksForStyle,
 } from './mixPlan'
+import { ANY_FILTER, filterTracks, libraryBands, matchesFilter, type MusicFilter } from './musicFilter'
 import type { LibraryTrack, TrackAnalysis } from './types'
 
 type PlayableTrack = LibraryTrack & { analysis: TrackAnalysis }
@@ -44,6 +44,9 @@ interface Transition {
 }
 
 export interface MusicPlayerOptions {
+  /** Which songs play. */
+  filter: MusicFilter
+  /** Groove style whose counting mode labels the counts. */
   styleId: string
   countingModeId: string
   /** Playback speed multiplier the dancer chose (1 = original tempo). */
@@ -112,7 +115,13 @@ export class MusicPlayer {
   /** Deck whose next track failed to load; it plays out and then hard-cuts. */
   private prepareFailedFor: Deck | null = null
   private timer: number | null = null
-  private options: MusicPlayerOptions = { styleId: '', countingModeId: '', rate: 1, volume: 0.88 }
+  private options: MusicPlayerOptions = {
+    filter: ANY_FILTER,
+    styleId: '',
+    countingModeId: '',
+    rate: 1,
+    volume: 0.88,
+  }
   private history: string[] = []
   private forcedMixAt: number | null = null
   private lastTelemetry: PlaybackTelemetry = IDLE_TELEMETRY
@@ -172,13 +181,17 @@ export class MusicPlayer {
   }
 
   update(options: Partial<MusicPlayerOptions>): void {
-    const styleChanged = options.styleId !== undefined && options.styleId !== this.options.styleId
     this.options = { ...this.options, ...options }
     if (this.master && options.volume !== undefined) this.master.gain.value = options.volume
     if (options.rate !== undefined && this.current && !this.transition?.started) {
       this.current.el.playbackRate = clampRate(this.options.rate)
     }
-    if (styleChanged && this.current) this.skip()
+    // A new filter only moves on when the song playing no longer fits it.
+    const current = this.current?.track
+    if (options.filter && current) {
+      const fits = matchesFilter(current, this.options.filter, libraryBands(this.getTracks()))
+      if (!fits) this.skip()
+    }
   }
 
   /** Blend into a new track at the next phrase "1". */
@@ -252,9 +265,13 @@ export class MusicPlayer {
     return this.ctx
   }
 
-  private pick(currentId: string | null): PlayableTrack | null {
-    const candidates = tracksForStyle(this.getTracks(), this.options.styleId)
-    const track = pickNextTrack(candidates, this.history, currentId)
+  private pick(current: PlayableTrack | null): PlayableTrack | null {
+    const candidates = filterTracks(this.getTracks(), this.options.filter)
+    const track = pickNextTrack(
+      candidates,
+      this.history,
+      current ? { id: current.id, bpm: current.analysis.bpm } : null,
+    )
     return track && isPlayable(track) ? track : null
   }
 
@@ -314,7 +331,7 @@ export class MusicPlayer {
   /** Fallback when a blend could not be prepared in time. */
   private async hardCut(): Promise<void> {
     const old = this.current
-    const next = this.pick(old?.track.id ?? null)
+    const next = this.pick(old?.track ?? null)
     if (old) this.disposeDeck(old)
     this.current = null
     if (this.transition) this.disposeDeck(this.transition.incoming)
@@ -335,7 +352,7 @@ export class MusicPlayer {
 
   private async prepareNext(out: Deck, mixAt: number): Promise<void> {
     this.preparing = true
-    const next = this.pick(out.track.id)
+    const next = this.pick(out.track)
     const deck = next ? await this.createDeck(next) : null
     this.preparing = false
     if (!deck) {

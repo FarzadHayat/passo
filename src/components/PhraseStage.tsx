@@ -52,11 +52,11 @@ export function PhraseStage() {
         <div className="stage-meta-row">
           <div className="stage-identity">
             <span className="stage-style-name">
-              {isMusic && nowPlaying ? nowPlaying.title : style.name}
+              {isMusic ? (nowPlaying?.title ?? 'My Music') : style.name}
             </span>
             <span className="stage-phase-badge" data-phase={isMusic ? 'groove' : live.phase}>
               {isMusic
-                ? nowPlaying?.artist || (nowPlaying ? style.name : 'My Music')
+                ? nowPlaying?.artist || (nowPlaying ? 'Playing' : 'Ready')
                 : PHASE_LABELS[live.phase]}
             </span>
           </div>
@@ -175,7 +175,7 @@ export function PhraseStage() {
                   <span className="bpm-readout__num">
                     {nowPlaying ? Math.round(nowPlaying.bpm * musicRate) : formatRate(musicRate)}
                   </span>
-                  <span className="bpm-readout__unit">{nowPlaying ? 'BPM' : 'Tempo'}</span>
+                  <span className="bpm-readout__unit">{nowPlaying ? 'BPM' : 'Speed'}</span>
                 </div>
               ) : (
                 <div className="bpm-readout">

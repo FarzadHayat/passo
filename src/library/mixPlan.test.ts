@@ -8,7 +8,6 @@ import {
   phraseTime,
   pickNextTrack,
   planMixOutIndex,
-  tracksForStyle,
 } from './mixPlan'
 import type { LibraryTrack, TrackAnalysis } from './types'
 
@@ -24,6 +23,7 @@ function analysis(patch: Partial<TrackAnalysis> = {}): TrackAnalysis {
     phraseEnergy: [0.3, 1, 1, 1, 1, 1, 1, 1, 1, 0.9, 0.7, 0.4, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1],
     style: 'social-zouk',
     styleConfidence: 0.8,
+    energy: 0.5,
     ...patch,
   }
 }
@@ -37,7 +37,7 @@ function track(id: string, patch: Partial<LibraryTrack> = {}): LibraryTrack {
     sizeBytes: 1,
     addedAt: 0,
     analysis: analysis(),
-    styleOverride: null,
+    crate: null,
     error: null,
     ...patch,
   }
@@ -120,22 +120,20 @@ describe('matching and gain', () => {
 })
 
 describe('track selection', () => {
-  it('keeps only analysed tracks of the chosen style', () => {
-    const tracks = [
-      track('a'),
-      track('b', { styleOverride: 'cabo-lambada' }),
-      track('c', { analysis: null }),
-      track('d', { error: 'bad file' }),
-    ]
-    expect(tracksForStyle(tracks, 'social-zouk').map((t) => t.id)).toEqual(['a'])
-    expect(tracksForStyle(tracks, 'cabo-lambada').map((t) => t.id)).toEqual(['b'])
-  })
-
   it('prefers unplayed tracks and never repeats the current one', () => {
     const tracks = [track('a'), track('b'), track('c')]
-    expect(pickNextTrack(tracks, ['a', 'b'], 'b', () => 0)?.id).toBe('c')
-    expect(pickNextTrack(tracks, ['a', 'b', 'c'], 'c', () => 0)?.id).toBe('a')
-    expect(pickNextTrack([track('a')], ['a'], 'a')?.id).toBe('a')
+    expect(pickNextTrack(tracks, ['a', 'b'], { id: 'b', bpm: 80 }, () => 0)?.id).toBe('c')
+    expect(pickNextTrack(tracks, ['a', 'b', 'c'], { id: 'c', bpm: 80 }, () => 0)?.id).toBe('a')
+    expect(pickNextTrack([track('a')], ['a'], { id: 'a', bpm: 80 })?.id).toBe('a')
     expect(pickNextTrack([], [], null)).toBeNull()
+  })
+
+  it('picks among the closest tempos after a song', () => {
+    const at = (id: string, bpm: number) => track(id, { analysis: analysis({ bpm }) })
+    const tracks = [at('far', 110), at('a', 81), at('b', 79), at('c', 84), at('d', 70)]
+    const picks = new Set(
+      [0, 0.4, 0.99].map((r) => pickNextTrack(tracks, [], { id: 'x', bpm: 80 }, () => r)?.id),
+    )
+    expect(picks).toEqual(new Set(['a', 'b', 'c']))
   })
 })

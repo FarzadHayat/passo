@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { ANALYSIS_VERSION } from './analysis/analyzeTrack'
 import * as db from './db'
+import { crateFromPath } from './musicFilter'
 import { isAudioFile, parseTrackName } from './trackName'
-import type { LibraryTrack, TrackAnalysis, TrackStyleId } from './types'
+import type { LibraryTrack, TrackAnalysis } from './types'
 
 const ANALYSIS_SAMPLE_RATE = 22050
 
@@ -19,7 +20,7 @@ interface LibraryStore {
   addFiles: (files: readonly File[]) => Promise<number>
   /** Stop copying files in. Songs already added still get analysed. */
   stopImport: () => void
-  setStyle: (id: string, style: TrackStyleId | null) => Promise<void>
+  setCrate: (id: string, crate: string | null) => Promise<void>
   remove: (id: string) => Promise<void>
   removeAll: () => Promise<void>
 }
@@ -158,7 +159,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
           sizeBytes: file.size,
           addedAt: order++,
           analysis: null,
-          styleOverride: null,
+          crate: crateFromPath(file.webkitRelativePath),
           error: null,
         }
         try {
@@ -190,13 +191,11 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
       for (const id of ids) await db.deleteTrack(id).catch(() => undefined)
     },
 
-    setStyle: async (id, style) => {
+    setCrate: async (id, crate) => {
       const track = get().tracks.find((t) => t.id === id)
-      if (!track) return
-      const next: LibraryTrack = {
-        ...track,
-        styleOverride: style !== null && style === track.analysis?.style ? null : style,
-      }
+      const name = crate?.trim() || null
+      if (!track || track.crate === name) return
+      const next: LibraryTrack = { ...track, crate: name }
       replace(next)
       await db.saveTrack(next).catch(() => undefined)
     },

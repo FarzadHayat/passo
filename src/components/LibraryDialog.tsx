@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { isAudioFile } from '../library/trackName'
 import { useLibraryStore } from '../library/useLibraryStore'
-import { trackStyle, type TrackStyleId } from '../library/types'
-import { getStylesByFamily } from '../styles/registry'
+import { crateNames, energyBand, libraryBands } from '../library/musicFilter'
 
-const STYLE_OPTIONS = getStylesByFamily('zouk-lambada').map((style) => ({
-  id: style.id as TrackStyleId,
-  name: style.name,
-}))
+const ENERGY_LABELS = { chill: 'Chill', groove: 'Groove', hype: 'Hype' } as const
 
 export function LibraryDialog() {
   const open = useLibraryStore((s) => s.dialogOpen)
@@ -15,7 +11,7 @@ export function LibraryDialog() {
   const tracks = useLibraryStore((s) => s.tracks)
   const pending = useLibraryStore((s) => s.pending)
   const addFiles = useLibraryStore((s) => s.addFiles)
-  const setStyle = useLibraryStore((s) => s.setStyle)
+  const setCrate = useLibraryStore((s) => s.setCrate)
   const remove = useLibraryStore((s) => s.remove)
   const removeAll = useLibraryStore((s) => s.removeAll)
   const importing = useLibraryStore((s) => s.importing)
@@ -56,6 +52,8 @@ export function LibraryDialog() {
     void add(files)
   }
 
+  const bands = libraryBands(tracks)
+  const crates = crateNames(tracks)
   const sorted = [...tracks].sort(
     (a, b) => (a.analysis?.bpm ?? Infinity) - (b.analysis?.bpm ?? Infinity),
   )
@@ -139,9 +137,14 @@ export function LibraryDialog() {
       </div>
 
       {sorted.length > 0 && (
+        <>
+        <datalist id="library-crates">
+          {crates.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <ul className="library-list">
           {sorted.map((track) => {
-            const style = trackStyle(track)
             const label = track.artist ? `${track.title}, ${track.artist}` : track.title
             return (
               <li key={track.id} className="library-row" data-error={track.error ? 'true' : 'false'}>
@@ -150,22 +153,24 @@ export function LibraryDialog() {
                   {track.artist && <span className="library-row__artist">{track.artist}</span>}
                 </div>
                 <span className="library-row__bpm">
-                  {track.error ? 'Unreadable' : track.analysis ? Math.round(track.analysis.bpm) : '…'}
+                  {track.error
+                    ? 'Unreadable'
+                    : track.analysis
+                      ? `${Math.round(track.analysis.bpm)} · ${ENERGY_LABELS[energyBand(track.analysis, bands)]}`
+                      : '…'}
                 </span>
-                <select
+                <input
+                  key={track.crate ?? ''}
                   className="library-row__style"
-                  aria-label={`Style for ${label}`}
-                  value={style ?? ''}
-                  disabled={!track.analysis}
-                  onChange={(e) => void setStyle(track.id, e.currentTarget.value as TrackStyleId)}
-                >
-                  {!style && <option value="">…</option>}
-                  {STYLE_OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.name}
-                    </option>
-                  ))}
-                </select>
+                  list="library-crates"
+                  placeholder="Crate"
+                  aria-label={`Crate for ${label}`}
+                  defaultValue={track.crate ?? ''}
+                  onBlur={(e) => void setCrate(track.id, e.currentTarget.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                />
                 <button
                   type="button"
                   className="library-row__remove"
@@ -180,6 +185,7 @@ export function LibraryDialog() {
             )
           })}
         </ul>
+        </>
       )}
 
       {tracks.length > 0 && !importing && (

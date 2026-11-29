@@ -9,6 +9,7 @@ import type { PhraseFrequency } from '../types/music'
 import { BarFader } from './BarFader'
 import { DjBeatgrid } from './DjBeatgrid'
 import { MusicControls } from './MusicControls'
+import { MusicFilters } from './MusicFilters'
 import { StylePicker } from './StylePicker'
 
 const FREQUENCY_OPTIONS: readonly { value: PhraseFrequency; label: string; ariaLabel: string }[] = [
@@ -54,7 +55,7 @@ export function MobileSimpleDeck() {
   const stepCount = style.meter.danceCountsPerBar
   const phraseBarCount = live.phraseBars
   const hasTelegraph = telegraph !== null
-  const stageName = isMusic && nowPlaying ? nowPlaying.title : style.name
+  const stageName = isMusic ? (nowPlaying?.title ?? 'My Music') : style.name
 
   return (
     <div className="mobile-deck">
@@ -72,7 +73,7 @@ export function MobileSimpleDeck() {
 
             {isMusic ? (
               <span className="mobile-phase-pill" data-phase="groove">
-                {nowPlaying ? `${Math.round(nowPlaying.bpm * musicRate)} BPM` : 'My Music'}
+                {nowPlaying ? `${Math.round(nowPlaying.bpm * musicRate)} BPM` : 'Ready'}
               </span>
             ) : hasTelegraph ? (
               <span className="mobile-phase-pill" data-alert="true" role="status">
@@ -146,7 +147,7 @@ export function MobileSimpleDeck() {
       </section>
 
       <div id="controls" className="mobile-controls">
-        <StylePicker compact />
+        {isMusic ? <MusicFilters compact /> : <StylePicker compact />}
 
         {isMusic ? (
           <MusicControls compact />

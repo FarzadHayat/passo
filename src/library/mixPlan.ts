@@ -1,5 +1,4 @@
-import type { LibraryTrack, TrackAnalysis, TrackStyleId } from './types'
-import { trackStyle } from './types'
+import type { LibraryTrack, TrackAnalysis } from './types'
 
 /** 32 dance counts = 16 kick-pulse beats = 4 bars of 8 counts. */
 export const BEATS_PER_PHRASE = 16
@@ -129,34 +128,36 @@ export function isPlayable(track: LibraryTrack): track is LibraryTrack & { analy
   return track.analysis !== null && track.error === null
 }
 
-export function tracksForStyle(tracks: readonly LibraryTrack[], styleId: string): LibraryTrack[] {
-  return tracks.filter((track) => isPlayable(track) && trackStyle(track) === styleId)
-}
-
-export function countTracksByStyle(tracks: readonly LibraryTrack[]): Partial<Record<TrackStyleId, number>> {
-  const counts: Partial<Record<TrackStyleId, number>> = {}
-  for (const track of tracks) {
-    const style = isPlayable(track) ? trackStyle(track) : null
-    if (style) counts[style] = (counts[style] ?? 0) + 1
-  }
-  return counts
-}
+/** How many of the closest-tempo unplayed songs the next pick is drawn from. */
+const NEAR_TEMPO_CHOICES = 3
 
 /**
- * Pick the next track: unplayed tracks of the style first, in random order,
- * never the same track twice in a row when there is a choice.
+ * Pick the next track: unplayed tracks first, never the same track twice in a
+ * row when there is a choice. After a song, prefer one close in tempo so the
+ * blend barely has to stretch either track.
  */
 export function pickNextTrack(
   candidates: readonly LibraryTrack[],
   recentlyPlayed: readonly string[],
-  currentId: string | null,
+  current: { id: string; bpm: number } | null,
   random: () => number = Math.random,
 ): LibraryTrack | null {
   if (candidates.length === 0) return null
+  const currentId = current?.id ?? null
   const others = candidates.filter((track) => track.id !== currentId)
   const pool = others.length > 0 ? others : candidates
   const fresh = pool.filter((track) => !recentlyPlayed.includes(track.id))
-  if (fresh.length > 0) return fresh[Math.floor(random() * fresh.length)] ?? null
+  if (fresh.length > 0) {
+    const currentBpm = current?.bpm
+    if (currentBpm === undefined) return fresh[Math.floor(random() * fresh.length)] ?? null
+    const near = [...fresh]
+      .sort(
+        (a, b) =>
+          Math.abs((a.analysis?.bpm ?? 0) - currentBpm) - Math.abs((b.analysis?.bpm ?? 0) - currentBpm),
+      )
+      .slice(0, NEAR_TEMPO_CHOICES)
+    return near[Math.floor(random() * near.length)] ?? null
+  }
   // Everything played: take the one played longest ago.
   let best: LibraryTrack | null = null
   let bestIndex = Infinity
