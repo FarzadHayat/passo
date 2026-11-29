@@ -14,6 +14,8 @@ interface SynthOptions {
   pickupBeats?: number
   /** Every other phrase drops the kick and bass, like a breakdown. */
   breaks?: boolean
+  /** Loud bass notes on the "and" of every beat, louder than the kick. */
+  offbeatBass?: boolean
 }
 
 /** Deterministic noise so tests never flake. */
@@ -79,7 +81,10 @@ function renderGroove(o: SynthOptions): Float32Array {
     const phraseIndex = Math.floor(phraseBeat / 16)
     const inBreak = o.breaks === true && !inPickup && phraseIndex % 2 === 1
     const beatInBar = ((phraseBeat % 4) + 4) % 4
-    if (!inPickup && !inBreak) kick(t, [1, 0.7, 0.85, 0.65][beatInBar])
+    if (!inPickup && !inBreak) kick(t, o.offbeatBass ? 0.35 : [1, 0.7, 0.85, 0.65][beatInBar])
+    if (o.offbeatBass && !inPickup && !inBreak) {
+      add(t + beat / 2, beat * 0.4, (tt) => 0.9 * Math.sin(2 * Math.PI * 49 * tt) * Math.exp(-tt / 0.15) * Math.min(1, (tt * sr) / 10))
+    }
     for (let s = 0; s < 4; s += 1) {
       const st = beatInBar * 4 + s
       const ts = t + s * step
@@ -126,6 +131,15 @@ describe('analyzeTrack', () => {
     expect(a.firstBeatSec).toBeLessThan(period)
     expect(circularDiff(a.firstBeatSec, firstKick, period)).toBeLessThan(0.01)
     expect(a.confidence).toBeGreaterThan(0.6)
+  })
+
+  it('keeps the grid on the kick when bass notes hit on the "and"', () => {
+    const bpm = 80
+    const firstKick = 0.25
+    const pcm = renderGroove({ bpm, seconds: 90, firstKickSec: firstKick, pattern: 'zouk-clap', offbeatBass: true })
+    const a = analyzeTrack(pcm, 22050)
+    expect(Math.abs(a.bpm - bpm)).toBeLessThan(0.05)
+    expect(circularDiff(a.firstBeatSec, firstKick, 60 / bpm)).toBeLessThan(0.01)
   })
 
   it('works at other sample rates', () => {

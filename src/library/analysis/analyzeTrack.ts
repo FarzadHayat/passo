@@ -7,14 +7,16 @@
  *    resolution plus K-weighted power for loudness.
  * 2. Onset envelopes, a coarse tempo from autocorrelation, folded into the
  *    kick-pulse range, then a precise whole-track fit (one constant tempo).
- * 3. Beat phase from the kick band folded over one beat period.
- * 4. Bar and phrase alignment from tresillo shape, kick weight, harmony
- *    changes and energy changes (drops, breaks) landing on phrase starts.
+ * 3. Beat phase from the kick band folded over one beat period, checked
+ *    against the tresillo so the grid never sits on the "and".
+ * 4. Downbeat from tresillo shape, kick weight and harmony changes; then
+ *    which bar starts the 32-count phrase, voted by the song's big section
+ *    changes (drops, breaks) and its first bar of music.
  * 5. Loudness, per-phrase energy and a 16-step rhythm fingerprint for style.
  */
 import type { TrackAnalysis, TrackStyleId } from '../types'
 
-export const ANALYSIS_VERSION = 2
+export const ANALYSIS_VERSION = 3
 
 /** Kick-pulse tempo range. Every detected tempo is folded by octaves into it. */
 const MIN_BPM = 61
@@ -55,7 +57,7 @@ export function analyzeTrack(pcm: Float32Array, sampleRate: number): TrackAnalys
 
   const bpm = refineTempo(onsets.comb, features, coarseBpm)
   const period = 60 / bpm
-  const firstBeatSec = beatPhase(onsets, features, period)
+  const firstBeatSec = fixHalfBeat(onsets, features, period, beatPhase(onsets, features, period))
   const gridConfidence = gridConfidenceScore(onsets, features, period, firstBeatSec)
 
   const beats = beatFeatures(pcm, sampleRate, features, onsets, period, firstBeatSec, durationSec)
@@ -539,6 +541,40 @@ function beatPhase(onsets: Onsets, features: Features, period: number): number {
 }
 
 /**
+ * The kick fold can lock onto the "and" when bass notes hit between kicks.
+ * The tresillo (hits on 16ths 0, 3 and 6 of each 2-beat cell) tells the two
+ * apart: if the drums fit it much better half a beat later, move the grid.
+ */
+function fixHalfBeat(onsets: Onsets, features: Features, period: number, firstBeat: number): number {
+  const mm = mean(onsets.mid) || 1
+  const mh = mean(onsets.high) || 1
+  const sums = new Float64Array(8)
+  const counts = new Float64Array(8)
+  for (let k = 0; k < onsets.mid.length; k += 1) {
+    const pos = ((((frameTime(features, k) - firstBeat) / period) * 4) % 8 + 8) % 8
+    const step = Math.round(pos) % 8
+    if (Math.abs(pos - Math.round(pos)) >= 0.25) continue
+    sums[step] += onsets.mid[k] / mm + onsets.high[k] / mh
+    counts[step] += 1
+  }
+  const profile = Array.from(sums, (v, i) => (counts[i] > 0 ? v / counts[i] : 0))
+  const avg = mean(profile) || 1
+  const fit = (shift: number) => {
+    let best = -Infinity
+    for (const cell of [0, 4]) {
+      const at = (d: number) => profile[(shift + cell + d) % 8]
+      const hits = (at(0) + at(3) + at(6)) / 3
+      const others = (at(1) + at(2) + at(5) + at(7)) / 4
+      best = Math.max(best, (hits - others) / avg)
+    }
+    return best
+  }
+  const onBeat = fit(0)
+  const offBeat = fit(2)
+  return offBeat > 0.2 && offBeat > onBeat + 0.1 ? (firstBeat + period / 2) % period : firstBeat
+}
+
+/**
  * 0..1: how well one constant-tempo grid fits the whole track. Combines
  * pulse clarity (how peaked the kick band is when folded over one beat) with
  * stability (the share of 16-beat windows whose local kick position agrees
@@ -751,12 +787,91 @@ function phraseAlignment(beats: BeatFeatures): PhraseResult {
     const parityTerm = bar % 2 === 0 ? tresillo : -tresillo
     totals.push(1.0 * parityTerm + 1.5 * kickScore[bar] + 1.0 * harmonyScore[bar] + 0.5 * energyScore[o])
   }
+  // Downbeat: the best of the 16 offsets, taken mod 4 (bar-level cues decide it).
   let best = 0
   for (let o = 1; o < BEATS_PER_PHRASE; o += 1) if (totals[o] > totals[best]) best = o
-  let second = -Infinity
-  for (let o = 0; o < BEATS_PER_PHRASE; o += 1) if (o !== best && totals[o] > second) second = totals[o]
-  const margin = totals[best] - second
-  return { offset: best, confidence: clamp01(1 - Math.exp(-margin / 0.3)) }
+  const downbeat = best % 4
+  const barTotals = [0, 1, 2, 3].map((d) => Math.max(totals[d], totals[d + 4], totals[d + 8], totals[d + 12]))
+  const sortedBar = [...barTotals].sort((a, b) => b - a)
+  const downbeatConfidence = clamp01(1 - Math.exp(-(sortedBar[0] - sortedBar[1]) / 0.3))
+
+  // Phrase: which bar is count 1, voted by the song's section changes.
+  const votes = phraseBarVotes(beats, downbeat)
+  let bar = 0
+  for (let q = 1; q < 4; q += 1) if (votes[q] > votes[bar]) bar = q
+  const sortedVotes = [...votes].sort((a, b) => b - a)
+  const phraseConfidence = sortedVotes[0] > 0 ? clamp01((sortedVotes[0] - sortedVotes[1]) / sortedVotes[0]) : 0
+  return { offset: downbeat + 4 * bar, confidence: downbeatConfidence * (0.5 + 0.5 * phraseConfidence) }
+}
+
+/**
+ * Votes (one per bar of the 4-bar phrase) for which bar starts the phrase.
+ * Like DJ phrase analysis: big changes between 2-bar blocks (drops, breaks,
+ * new sections) are peak-picked, and each peak votes for its bar with its
+ * strength. The first bar of music also votes, since songs start on a phrase.
+ */
+/** Chroma change (0..1) counts like this many dB of level change. */
+const CHROMA_NOVELTY_WEIGHT = 10
+
+function phraseBarVotes(beats: BeatFeatures, downbeat: number): number[] {
+  const votes = [0, 0, 0, 0]
+  const bars = Math.floor((beats.count - downbeat) / 4)
+  if (bars < 8) return votes
+  const bands: [Float64Array, number][] = [
+    [beats.lowDb, 1],
+    [beats.midDb, 0.6],
+    [beats.highDb, 0.4],
+  ]
+  const level = new Float64Array(bars * 3)
+  const chroma = new Float64Array(bars * 12)
+  for (let j = 0; j < bars; j += 1) {
+    for (let k = 0; k < 4; k += 1) {
+      const b = downbeat + j * 4 + k
+      bands.forEach(([db], i) => (level[j * 3 + i] += db[b] / 4))
+      for (let c = 0; c < 12; c += 1) chroma[j * 12 + c] += beats.chroma[b * 12 + c]
+    }
+  }
+  const novelty = new Float64Array(bars)
+  for (let j = 2; j + 1 < bars; j += 1) {
+    let total = 0
+    bands.forEach(([, w], i) => {
+      const before = (level[(j - 2) * 3 + i] + level[(j - 1) * 3 + i]) / 2
+      const after = (level[j * 3 + i] + level[(j + 1) * 3 + i]) / 2
+      total += w * Math.min(20, Math.abs(after - before))
+    })
+    let dot = 0
+    let na = 0
+    let nb = 0
+    for (let c = 0; c < 12; c += 1) {
+      const a = chroma[(j - 2) * 12 + c] + chroma[(j - 1) * 12 + c]
+      const z = chroma[j * 12 + c] + chroma[(j + 1) * 12 + c]
+      dot += a * z
+      na += a * a
+      nb += z * z
+    }
+    if (na > 1e-9 && nb > 1e-9) total += CHROMA_NOVELTY_WEIGHT * (1 - dot / Math.sqrt(na * nb))
+    novelty[j] = total
+  }
+  const inner = Array.from(novelty.subarray(2, bars - 1))
+  const sorted = [...inner].sort((a, b) => a - b)
+  const threshold = sorted[Math.floor(sorted.length * 0.75)] ?? 0
+  const base = median(inner)
+  for (let j = 2; j + 1 < bars; j += 1) {
+    const v = novelty[j]
+    if (v >= threshold && v >= novelty[j - 1] && v >= novelty[j + 1]) votes[j % 4] += v - base
+  }
+  // First bar of music: within 12 dB of the track's typical level.
+  const typical = median(Array.from(beats.fullDb))
+  for (let j = 0; j < bars; j += 1) {
+    let full = 0
+    for (let k = 0; k < 4; k += 1) full += beats.fullDb[downbeat + j * 4 + k] / 4
+    if (full >= typical - 12) {
+      const peakSum = votes.reduce((a, v) => a + v, 0)
+      votes[j % 4] += 0.5 * (peakSum / 4 || 1)
+      break
+    }
+  }
+  return votes
 }
 
 /** 1 - cosine similarity of mean chroma over the two beats before and after b. */
