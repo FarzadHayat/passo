@@ -2350,3 +2350,50 @@ body:has(.app-shell[data-mobile-deck='true']) {
   padding: 0.5rem 0.9rem;
   white-space: nowrap;
 }
+
+.library-confirm,
+.library-dialog__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.library-confirm {
+  margin: 0.5rem 1rem 0;
+  border: 1px solid var(--boom);
+  border-radius: var(--radius-md);
+  background: var(--boom-soft);
+}
+
+.library-confirm__text {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.library-dialog__statusrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-inline-end: 1rem;
+}
+
+.library-dialog__foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+
+.library-danger {
+  color: var(--break);
+  border-color: var(--break);
+}
+
+.app-shell .library-confirm .header-btn,
+.app-shell .library-dialog__foot .header-btn,
+.app-shell .library-dialog__statusrow .header-btn {
+  inline-size: auto;
+  padding: 0.4rem 0.9rem;
+}

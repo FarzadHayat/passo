@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { isAudioFile } from '../library/trackName'
 import { useLibraryStore } from '../library/useLibraryStore'
 import { trackStyle, type TrackStyleId } from '../library/types'
 import { getStylesByFamily } from '../styles/registry'
@@ -16,8 +17,14 @@ export function LibraryDialog() {
   const addFiles = useLibraryStore((s) => s.addFiles)
   const setStyle = useLibraryStore((s) => s.setStyle)
   const remove = useLibraryStore((s) => s.remove)
+  const removeAll = useLibraryStore((s) => s.removeAll)
+  const importing = useLibraryStore((s) => s.importing)
+  const stopImport = useLibraryStore((s) => s.stopImport)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [notice, setNotice] = useState('')
+  /** A folder pick waiting for the dancer to confirm it is the right one. */
+  const [folderPick, setFolderPick] = useState<{ name: string; files: File[] } | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -26,20 +33,35 @@ export function LibraryDialog() {
     if (!open && dialog.open) dialog.close()
   }, [open])
 
-  const onPick = async (event: ChangeEvent<HTMLInputElement>) => {
-    const input = event.currentTarget
-    const files = Array.from(input.files ?? [])
-    input.value = ''
-    if (files.length === 0) return
+  const add = async (files: File[]) => {
+    setFolderPick(null)
     const added = await addFiles(files)
-    setNotice(added === 0 ? 'No new audio files found' : '')
+    setNotice(added === 0 ? 'No new songs found' : '')
+  }
+
+  const onPick = (event: ChangeEvent<HTMLInputElement>, isFolder: boolean) => {
+    const input = event.currentTarget
+    const files = Array.from(input.files ?? []).filter(isAudioFile)
+    input.value = ''
+    if (files.length === 0) {
+      setNotice('No songs found')
+      return
+    }
+    if (isFolder) {
+      // Folder pickers make it easy to grab the parent folder by mistake, so show what was picked.
+      const name = files[0]?.webkitRelativePath.split('/')[0] || 'this folder'
+      setFolderPick({ name, files })
+      return
+    }
+    void add(files)
   }
 
   const sorted = [...tracks].sort(
     (a, b) => (a.analysis?.bpm ?? Infinity) - (b.analysis?.bpm ?? Infinity),
   )
-  const status =
-    pending > 0
+  const status = importing
+    ? `Adding ${importing.done.toLocaleString()} of ${importing.total.toLocaleString()}…`
+    : pending > 0
       ? `Analyzing ${pending} ${pending === 1 ? 'track' : 'tracks'}…`
       : notice || `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'}`
 
@@ -74,7 +96,7 @@ export function LibraryDialog() {
             type="file"
             multiple
             accept="audio/*,.mp3,.m4a,.aac,.flac,.wav,.ogg,.opus,.aiff"
-            onChange={(e) => void onPick(e)}
+            onChange={(e) => onPick(e, false)}
           />
         </label>
         <label className="header-btn library-pick">
@@ -84,16 +106,37 @@ export function LibraryDialog() {
             type="file"
             multiple
             ref={(el) => el?.setAttribute('webkitdirectory', '')}
-            onChange={(e) => void onPick(e)}
+            onChange={(e) => onPick(e, true)}
           />
         </label>
       </div>
 
       <p className="library-dialog__note">Stays on this device. Nothing is uploaded.</p>
 
-      <p className="library-dialog__status" role="status" aria-live="polite">
-        {status}
-      </p>
+      {folderPick && (
+        <div className="library-confirm" role="group" aria-labelledby="library-folder-q">
+          <p id="library-folder-q" className="library-confirm__text">
+            Add {folderPick.files.length.toLocaleString()} songs from “{folderPick.name}”?
+          </p>
+          <button type="button" className="header-btn" onClick={() => void add(folderPick.files)}>
+            Add
+          </button>
+          <button type="button" className="header-btn" onClick={() => setFolderPick(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      <div className="library-dialog__statusrow">
+        <p className="library-dialog__status" role="status" aria-live="polite">
+          {status}
+        </p>
+        {importing && (
+          <button type="button" className="header-btn" onClick={stopImport}>
+            Stop
+          </button>
+        )}
+      </div>
 
       {sorted.length > 0 && (
         <ul className="library-list">
@@ -137,6 +180,33 @@ export function LibraryDialog() {
             )
           })}
         </ul>
+      )}
+
+      {tracks.length > 0 && !importing && (
+        <div className="library-dialog__foot">
+          {confirmClear ? (
+            <>
+              <span className="library-confirm__text">Remove all {tracks.length.toLocaleString()} songs?</span>
+              <button
+                type="button"
+                className="header-btn library-danger"
+                onClick={() => {
+                  setConfirmClear(false)
+                  void removeAll()
+                }}
+              >
+                Remove all
+              </button>
+              <button type="button" className="header-btn" onClick={() => setConfirmClear(false)}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button type="button" className="header-btn" onClick={() => setConfirmClear(true)}>
+              Remove all
+            </button>
+          )}
+        </div>
       )}
     </dialog>
   )

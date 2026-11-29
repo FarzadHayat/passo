@@ -11,12 +11,17 @@ interface LibraryStore {
   loaded: boolean
   /** Tracks still waiting for (or in) analysis. */
   pending: number
+  /** Files being copied into the library right now. */
+  importing: { done: number; total: number } | null
   dialogOpen: boolean
   setDialogOpen: (open: boolean) => void
   load: () => Promise<void>
-  addFiles: (files: Iterable<File>) => Promise<number>
+  addFiles: (files: readonly File[]) => Promise<number>
+  /** Stop copying files in. Songs already added still get analysed. */
+  stopImport: () => void
   setStyle: (id: string, style: TrackStyleId | null) => Promise<void>
   remove: (id: string) => Promise<void>
+  removeAll: () => Promise<void>
 }
 
 type WorkerReply = { id: string; analysis: TrackAnalysis } | { id: string; error: string }
@@ -73,6 +78,7 @@ function needsAnalysis(track: LibraryTrack): boolean {
 export const useLibraryStore = create<LibraryStore>((set, get) => {
   const queue: string[] = []
   let running = false
+  let stopRequested = false
 
   const replace = (track: LibraryTrack) => {
     set((state) => ({ tracks: state.tracks.map((t) => (t.id === track.id ? track : t)) }))
@@ -114,6 +120,7 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
     tracks: [],
     loaded: false,
     pending: 0,
+    importing: null,
     dialogOpen: false,
     setDialogOpen: (open) => set({ dialogOpen: open }),
 
@@ -131,11 +138,16 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
 
     addFiles: async (files) => {
       const existing = new Set(get().tracks.map((t) => `${t.fileName}:${t.sizeBytes}`))
+      const audio = files.filter(isAudioFile)
       const added: LibraryTrack[] = []
       let order = Date.now()
-      for (const file of files) {
+      stopRequested = false
+      set({ importing: { done: 0, total: audio.length } })
+      for (const [index, file] of audio.entries()) {
+        if (stopRequested) break
+        set({ importing: { done: index, total: audio.length } })
         const key = `${file.name}:${file.size}`
-        if (!isAudioFile(file) || existing.has(key)) continue
+        if (existing.has(key)) continue
         existing.add(key)
         const { artist, title } = parseTrackName(file.name)
         const track: LibraryTrack = {
@@ -153,16 +165,29 @@ export const useLibraryStore = create<LibraryStore>((set, get) => {
           await db.addTrack(track, file)
           added.push(track)
           set((state) => ({ tracks: [...state.tracks, track] }))
+          enqueue([track.id])
         } catch {
           // Storage full or blocked: stop adding, keep what fit.
           break
         }
       }
+      set({ importing: null })
       if (added.length > 0) {
         void db.requestPersistentStorage()
-        enqueue(added.map((t) => t.id))
       }
       return added.length
+    },
+
+    stopImport: () => {
+      stopRequested = true
+    },
+
+    removeAll: async () => {
+      stopRequested = true
+      queue.splice(1)
+      const ids = get().tracks.map((t) => t.id)
+      set({ tracks: [], pending: queue.length })
+      for (const id of ids) await db.deleteTrack(id).catch(() => undefined)
     },
 
     setStyle: async (id, style) => {
