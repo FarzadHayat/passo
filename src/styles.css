@@ -2476,10 +2476,18 @@ body:has(.app-shell[data-mobile-deck='true']) {
 }
 
 .song-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
   min-inline-size: 0;
+}
+
+.song-progress__time {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
 }
 
 .song-progress__bar {
@@ -2506,10 +2514,19 @@ body:has(.app-shell[data-mobile-deck='true']) {
   transform: translateX(-1px);
 }
 
-.song-progress__times {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  color: var(--ink-muted);
+
+.music-row .music-filters__count {
+  margin-inline-start: auto;
+}
+
+/* Short phones: keep the count pads visible with My Music's extra rows. */
+@media (max-height: 700px) {
+  .music-filters--compact .mobile-seg-btn {
+    min-block-size: 2rem;
+    padding-block: 0.15rem;
+  }
+
+  .music-filters--compact {
+    gap: 0.3rem;
+  }
 }

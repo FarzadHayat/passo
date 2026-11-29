@@ -27,6 +27,7 @@ export function SongProgress() {
 
   return (
     <div className="song-progress">
+      <span className="song-progress__time">{clock(progress.elapsedSec)}</span>
       <div
         className="song-progress__bar"
         role="progressbar"
@@ -39,10 +40,7 @@ export function SongProgress() {
         <span className="song-progress__fill" style={{ inlineSize: pct(progress.elapsedSec) }} />
         <span className="song-progress__mix" style={{ insetInlineStart: pct(progress.mixAtSec) }} />
       </div>
-      <div className="song-progress__times">
-        <span>{clock(progress.elapsedSec)}</span>
-        <span>{next}</span>
-      </div>
+      <span className="song-progress__time">{next}</span>
     </div>
   )
 }

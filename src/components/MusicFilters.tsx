@@ -121,9 +121,16 @@ export function MusicFilters({ compact = false }: { compact?: boolean }) {
       {segment('tempo', 'Tempo', TEMPO_OPTIONS, (v) => tempoHint(v, bands.tempo))}
       {segment('energy', 'Energy', ENERGY_OPTIONS, () => null)}
 
-      <p className="music-filters__count" aria-live="polite">
-        {matching} {matching === 1 ? 'song' : 'songs'}
-      </p>
+      {!compact && <MatchCount count={matching} />}
     </div>
+  )
+}
+
+/** "12 songs": how many of the dancer's songs the filters let through. */
+export function MatchCount({ count }: { count: number }) {
+  return (
+    <p className="music-filters__count" aria-live="polite">
+      {count} {count === 1 ? 'song' : 'songs'}
+    </p>
   )
 }

@@ -1,7 +1,9 @@
 import { MAX_RATE, MIN_RATE } from '../library/mixPlan'
+import { filterTracks } from '../library/musicFilter'
 import { useLibraryStore } from '../library/useLibraryStore'
 import { useTrainerStore } from '../store/useTrainerStore'
 import { BarFader } from './BarFader'
+import { MatchCount } from './MusicFilters'
 import { RangeSlider } from './RangeSlider'
 
 export function formatRate(rate: number): string {
@@ -14,7 +16,9 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
   const musicRate = useTrainerStore((s) => s.musicRate)
   const setMusicRate = useTrainerStore((s) => s.setMusicRate)
   const nudgeBpm = useTrainerStore((s) => s.nudgeBpm)
-  const trackCount = useLibraryStore((s) => s.tracks.length)
+  const tracks = useLibraryStore((s) => s.tracks)
+  const musicFilter = useTrainerStore((s) => s.musicFilter)
+  const trackCount = tracks.length
   const setDialogOpen = useLibraryStore((s) => s.setDialogOpen)
 
   const pct = Math.round((musicRate - 1) * 100)
@@ -66,7 +70,10 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
             +1
           </button>
         </div>
-        <div className="mobile-ramp-row music-row">{libraryButton}</div>
+        <div className="mobile-ramp-row music-row">
+          {libraryButton}
+          {trackCount > 0 && <MatchCount count={filterTracks(tracks, musicFilter).length} />}
+        </div>
       </>
     )
   }
