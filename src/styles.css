@@ -2530,3 +2530,190 @@ body:has(.app-shell[data-mobile-deck='true']) {
     gap: 0.3rem;
   }
 }
+
+/* Practice tour */
+
+.tour-card {
+  position: fixed;
+  z-index: 50;
+  inset-block-end: 1rem;
+  inset-inline-end: 1rem;
+  inline-size: min(23rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--boom);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow:
+    inset 0 1px 0 var(--bevel-light),
+    0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.tour-card[data-place='top'] {
+  inset-block: 5rem auto;
+}
+
+.app-shell[data-mobile-deck='true'] .tour-card {
+  inset-block: auto 0.5rem;
+  inset-inline: 0.5rem;
+  inline-size: auto;
+  padding: 0.7rem 0.8rem 0.8rem;
+}
+
+.app-shell[data-mobile-deck='true'] .tour-card[data-place='top'] {
+  inset-block: 0.5rem auto;
+}
+
+.tour-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.tour-card__step {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--boom);
+}
+
+.tour-card__skip {
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+
+.tour-card__skip:hover {
+  color: var(--ink);
+}
+
+.tour-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.tour-card__text,
+.tour-card__list {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.tour-card__list {
+  display: grid;
+  gap: 0.3rem;
+  padding-inline-start: 1.1rem;
+}
+
+.tour-card__list strong {
+  color: var(--ink);
+}
+
+.tour-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-block-start: 0.25rem;
+}
+
+.app-shell .tour-card__actions .header-btn {
+  inline-size: auto;
+  padding: 0.4rem 0.9rem;
+}
+
+.app-shell .tour-card__actions .tour-card__primary {
+  background: var(--boom);
+  border-color: var(--boom);
+  color: var(--boom-ink);
+}
+
+.tour-card__do {
+  flex: 1 1 auto;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--boom);
+}
+
+@keyframes tour-glow {
+  50% {
+    stroke-opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring {
+    animation: none;
+  }
+}
+
+.tour-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  animation: tour-dim-in 0.25s ease-out;
+}
+
+.tour-dim__shade {
+  fill: rgba(0, 0, 0, 0.5);
+}
+
+.tour-ring {
+  fill: none;
+  stroke: var(--boom);
+  stroke-width: 3;
+  animation: tour-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes tour-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-dim {
+    animation: none;
+  }
+}
+
+.tour-card__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  margin: -0.5rem -0.6rem -0.5rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+
+.tour-card__close:hover {
+  color: var(--ink);
+}
+
+.tour-card__close svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+

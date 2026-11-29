@@ -80,7 +80,10 @@ export function MusicFilters({ compact = false }: { compact?: boolean }) {
   )
 
   return (
-    <div className={compact ? 'music-filters music-filters--compact' : 'music-filters'}>
+    <div
+      className={compact ? 'music-filters music-filters--compact' : 'music-filters'}
+      data-tour-target="filters"
+    >
       {crates.length > 0 && (
         <div className="music-filter-row">
           <span className="music-filter-row__label" id={`${ids}-crate`}>

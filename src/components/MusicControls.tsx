@@ -31,6 +31,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
     <button
       type="button"
       className="pill-toggle music-library-btn"
+      data-tour-target="library"
       data-empty={trackCount === 0 ? 'true' : 'false'}
       onClick={() => setDialogOpen(true)}
     >
@@ -41,7 +42,7 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <>
-        <div className="mobile-tempo-row" role="group" aria-label="Speed controls">
+        <div className="mobile-tempo-row" data-tour-target="tempo" role="group" aria-label="Speed controls">
           <button
             type="button"
             className="mobile-step-btn"
@@ -80,16 +81,18 @@ export function MusicControls({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="tempo-block">
-      <RangeSlider
-        label="Speed"
-        value={pct}
-        min={minPct}
-        max={maxPct}
-        step={1}
-        valueText={valueText}
-        accent="boom"
-        onChange={onPct}
-      />
+      <div data-tour-target="tempo">
+        <RangeSlider
+          label="Speed"
+          value={pct}
+          min={minPct}
+          max={maxPct}
+          step={1}
+          valueText={valueText}
+          accent="boom"
+          onChange={onPct}
+        />
+      </div>
       <div className="ramp-bar music-row">{libraryButton}</div>
     </div>
   )

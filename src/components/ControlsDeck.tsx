@@ -47,22 +47,25 @@ export function ControlsDeck() {
 
       <div className="deck-stack">
         <div className="tempo-block">
-          <RangeSlider
-            label="Tempo"
-            value={bpm}
-            min={style.tempo.minBpm}
-            max={style.tempo.maxBpm}
-            step={1}
-            sweetSpot={style.tempo.sweetSpot}
-            valueText={`${bpm} BPM`}
-            accent="boom"
-            onChange={setBpm}
-          />
+          <div data-tour-target="tempo">
+            <RangeSlider
+              label="Tempo"
+              value={bpm}
+              min={style.tempo.minBpm}
+              max={style.tempo.maxBpm}
+              step={1}
+              sweetSpot={style.tempo.sweetSpot}
+              valueText={`${bpm} BPM`}
+              accent="boom"
+              onChange={setBpm}
+            />
+          </div>
 
           <div className="ramp-bar" role="group" aria-label="Tempo ramp">
             <button
               type="button"
               className="pill-toggle"
+              data-tour-target="ramp"
               aria-pressed={tempoRamp.enabled}
               onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
             >
@@ -118,7 +121,12 @@ export function ControlsDeck() {
           <span className="control-group__label" id="phrase-freq-label">
             Phrasing
           </span>
-          <div className="segmented-row" role="group" aria-labelledby="phrase-freq-label">
+          <div
+            className="segmented-row"
+            data-tour-target="phrasing"
+            role="group"
+            aria-labelledby="phrase-freq-label"
+          >
             {FREQUENCY_OPTIONS.map((option) => (
               <button
                 key={option.value}

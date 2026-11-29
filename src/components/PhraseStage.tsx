@@ -143,6 +143,7 @@ export function PhraseStage() {
             <button
               type="button"
               className="transport-play"
+              data-tour-target="play"
               data-playing={isPlaying ? 'true' : 'false'}
               onClick={() => {
                 void togglePlay()
@@ -167,7 +168,7 @@ export function PhraseStage() {
               <span>{isPlaying ? (isMusic ? 'Pause' : 'Stop') : 'Play'}</span>
             </button>
 
-            <div className="bpm-cluster" role="group" aria-label="Tempo controls">
+            <div className="bpm-cluster" data-tour-target="tempo" role="group" aria-label="Tempo controls">
               <button
                 type="button"
                 className="bpm-step-btn"

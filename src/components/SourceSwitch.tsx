@@ -10,7 +10,7 @@ export function SourceSwitch() {
   const setSource = useTrainerStore((s) => s.setSource)
 
   return (
-    <div className="source-switch" role="group" aria-label="Sound">
+    <div className="source-switch" data-tour-target="sound" role="group" aria-label="Sound">
       {OPTIONS.map((option) => (
         <button
           key={option.value}

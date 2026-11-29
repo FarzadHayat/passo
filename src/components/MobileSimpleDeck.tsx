@@ -156,7 +156,7 @@ export function MobileSimpleDeck() {
           <MusicControls compact />
         ) : (
         <>
-        <div className="mobile-tempo-row" role="group" aria-label="Tempo controls">
+        <div className="mobile-tempo-row" data-tour-target="tempo" role="group" aria-label="Tempo controls">
           <button
             type="button"
             className="mobile-step-btn"
@@ -194,6 +194,7 @@ export function MobileSimpleDeck() {
           <button
             type="button"
             className="pill-toggle"
+            data-tour-target="ramp"
             aria-pressed={tempoRamp.enabled}
             onClick={() => setTempoRamp({ enabled: !tempoRamp.enabled })}
           >
@@ -250,6 +251,7 @@ export function MobileSimpleDeck() {
           </span>
           <div
             className="mobile-seg-bar"
+            data-tour-target="phrasing"
             role="group"
             aria-labelledby="mobile-phrase-freq-label"
           >
@@ -274,6 +276,7 @@ export function MobileSimpleDeck() {
           <button
             type="button"
             className="transport-play mobile-play"
+            data-tour-target="play"
             data-playing={isPlaying ? 'true' : 'false'}
             onClick={() => {
               void togglePlay()
@@ -302,6 +305,7 @@ export function MobileSimpleDeck() {
             <button
               type="button"
               className="mobile-tap"
+              data-tour-target="tempo"
               onClick={skipTrack}
               disabled={!isPlaying}
               aria-label="Next track"
@@ -312,6 +316,7 @@ export function MobileSimpleDeck() {
             <button
               type="button"
               className="mobile-tap"
+              data-tour-target="tempo"
               onClick={tapTempo}
               aria-label="Tap tempo"
             >

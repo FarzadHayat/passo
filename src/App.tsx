@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ControlsDeck } from './components/ControlsDeck'
+import { GuideDialog } from './components/GuideDialog'
 import { LibraryDialog } from './components/LibraryDialog'
 import { MusicFilters } from './components/MusicFilters'
 import { MobileSimpleDeck } from './components/MobileSimpleDeck'
@@ -83,6 +84,7 @@ export default function App() {
 
         <div className="header-actions">
           <SourceSwitch />
+          <GuideDialog />
           <button
             type="button"
             className="header-btn"

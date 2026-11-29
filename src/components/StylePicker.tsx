@@ -39,7 +39,7 @@ export function StylePicker({ compact = false }: StylePickerProps) {
         </div>
       )}
 
-      <div className="style-strip__grid" role="group" aria-label="Groove style">
+      <div className="style-strip__grid" data-tour-target="styles" role="group" aria-label="Groove style">
         {styles.map((style) => {
           const isSelected = style.id === styleId
           return (
