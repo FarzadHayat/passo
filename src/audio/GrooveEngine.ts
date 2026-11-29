@@ -8,11 +8,17 @@ import type {
   PlaybackTelemetry,
   TrainerSettings,
 } from '../types/music'
+import { startBackgroundTimer, type BackgroundTimer } from './backgroundTimer'
 import { PhraseEngine } from './phraseEngine'
 import { SynthEngine } from './synthVoices'
 
 const LOOKAHEAD_MS = 25
 const SCHEDULE_AHEAD_SEC = 0.25
+/**
+ * With the tab hidden or the screen off, ticks can arrive late, so notes are booked
+ * further ahead. Settings changes then take effect up to this long later.
+ */
+const HIDDEN_SCHEDULE_AHEAD_SEC = 1.5
 const TRESILLO_STEPS = new Set([3, 6, 11, 14])
 const GUIRA_LONG_STEPS = new Set([0, 4, 8, 12])
 
@@ -114,7 +120,7 @@ export class GrooveEngine {
   private settings: TrainerSettings = createDefaultSettings()
   private readonly phraseEngine = new PhraseEngine()
   private isPlaying = false
-  private timerId: ReturnType<typeof setInterval> | null = null
+  private timer: BackgroundTimer | null = null
   private nextStepTime = 0
   private currentBpm = this.settings.bpm
   private phrasesCompletedSinceRamp = 0
@@ -171,27 +177,23 @@ export class GrooveEngine {
       isPlaying: true,
     }
 
-    if (this.timerId !== null) {
-      clearInterval(this.timerId)
-      this.timerId = null
-    }
+    this.timer?.stop()
+    this.timer = null
 
     this.isPlaying = true
     this.nextStepTime = this.ctx.currentTime + 0.04
 
     this.scheduleAhead()
-    this.timerId = setInterval(() => {
-      this.scheduleAhead()
-    }, LOOKAHEAD_MS)
+    this.timer = startBackgroundTimer(() => this.scheduleAhead(), LOOKAHEAD_MS)
   }
 
   stop(): void {
     this.isPlaying = false
-    if (this.timerId !== null) {
-      clearInterval(this.timerId)
-      this.timerId = null
-    }
+    this.timer?.stop()
+    this.timer = null
     this.synth?.silenceActiveTails()
+    // Notes may be booked up to HIDDEN_SCHEDULE_AHEAD_SEC ahead; mute them. start() restores the volume.
+    this.synth?.setMasterVolume(0)
     this.telemetryQueue = []
     this.lastStepTime = 0
     this.phraseEngine.clearManualTrigger()
@@ -317,7 +319,8 @@ export class GrooveEngine {
     if (this.nextStepTime < now - 0.05) {
       this.nextStepTime = now + 0.03
     }
-    const horizon = now + SCHEDULE_AHEAD_SEC
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+    const horizon = now + (hidden ? HIDDEN_SCHEDULE_AHEAD_SEC : SCHEDULE_AHEAD_SEC)
     while (this.nextStepTime < horizon) {
       this.scheduleNextStep(this.nextStepTime)
     }

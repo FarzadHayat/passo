@@ -1,3 +1,4 @@
+import { startBackgroundTimer, type BackgroundTimer } from '../audio/backgroundTimer'
 import { getStyleById } from '../styles/registry'
 import type { PlaybackTelemetry } from '../types/music'
 import { loadAudio } from './db'
@@ -124,7 +125,7 @@ export class MusicPlayer {
   private preparing = false
   /** Deck whose next track failed to load; it plays out and then hard-cuts. */
   private prepareFailedFor: Deck | null = null
-  private timer: number | null = null
+  private timer: BackgroundTimer | null = null
   private paused = false
   private options: MusicPlayerOptions = {
     filter: ANY_FILTER,
@@ -164,7 +165,7 @@ export class MusicPlayer {
   pause(): void {
     if (!this.current || this.paused) return
     this.paused = true
-    if (this.timer !== null) window.clearInterval(this.timer)
+    this.timer?.stop()
     this.timer = null
     this.current.el.pause()
     if (this.transition?.started) this.transition.incoming.el.pause()
@@ -180,7 +181,7 @@ export class MusicPlayer {
     const plays = [deck.el.play()]
     if (this.transition?.started) plays.push(this.transition.incoming.el.play())
     await Promise.all(plays)
-    this.timer = window.setInterval(() => this.tick(), TICK_MS)
+    this.timer = startBackgroundTimer(() => this.tick(), TICK_MS)
     return true
   }
 
@@ -201,13 +202,13 @@ export class MusicPlayer {
     deck.el.playbackRate = clampRate(this.options.rate)
     await deck.el.play()
     this.setCurrent(deck)
-    this.timer = window.setInterval(() => this.tick(), TICK_MS)
+    this.timer = startBackgroundTimer(() => this.tick(), TICK_MS)
     return true
   }
 
   stop(): void {
     this.paused = false
-    if (this.timer !== null) window.clearInterval(this.timer)
+    this.timer?.stop()
     this.timer = null
     if (this.transition) this.disposeDeck(this.transition.incoming)
     if (this.current) this.disposeDeck(this.current)
